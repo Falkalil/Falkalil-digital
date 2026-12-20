@@ -12,12 +12,12 @@ function hl(t) {
   while ((m = TOK.exec(t))) {
     o += esc(t.slice(i, m.index)); i = m.index + m[0].length;
     const s = esc(m[0]);
-    if (m[1]) o += `<i class="pc">${s}</i>`;
-    else if (m[2]) o += `<i class="ps">${s}</i>`;
-    else if (m[3]) o += `<i class="pn">${s}</i>`;
-    else if (KW.has(m[4])) { o += `<i class="pk">${s}</i>`; prev = m[4]; continue; }
-    else if (prev === 'def' || prev === 'class') o += `<i class="pf">${s}</i>`;
-    else if (BI.has(m[4])) o += `<i class="pb">${s}</i>`;
+    if (m[1]) o += `<i class="py-pc">${s}</i>`;
+    else if (m[2]) o += `<i class="py-ps">${s}</i>`;
+    else if (m[3]) o += `<i class="py-pn">${s}</i>`;
+    else if (KW.has(m[4])) { o += `<i class="py-pk">${s}</i>`; prev = m[4]; continue; }
+    else if (prev === 'def' || prev === 'class') o += `<i class="py-pf">${s}</i>`;
+    else if (BI.has(m[4])) o += `<i class="py-pb">${s}</i>`;
     else o += s;
     prev = '';
   }
@@ -140,7 +140,7 @@ LAB.registerApp('python', { n: 'PyCharm', ar: 'بايثون — PyCharm', ic: '�
 .py-cw textarea{width:100%;height:100%;background:transparent;color:transparent;caret-color:#fff;resize:none;outline:none;overflow:auto;direction:ltr;text-align:left;-webkit-text-fill-color:transparent}
 .py-cw textarea.plain{-webkit-text-fill-color:#bcbec4;color:#bcbec4}
 .py-cw textarea::selection{background:#214283;-webkit-text-fill-color:transparent}
-.py-cw i{font-style:normal}.pk{color:#cf8e6d}.ps{color:#6aab73}.pc{color:#7a7e85;font-style:italic!important}.pn{color:#2aacb8}.pf{color:#56a8f5}.pb{color:#8888c6}
+.py-cw i{font-style:normal}.py-pk{color:#cf8e6d}.py-ps{color:#6aab73}.py-pc{color:#7a7e85;font-style:italic!important}.py-pn{color:#2aacb8}.py-pf{color:#56a8f5}.py-pb{color:#8888c6}
 .py-empty{flex:1;display:flex;align-items:center;justify-content:center;color:#6f737a;font:14px Tajawal,Arial,sans-serif;direction:rtl}
 .py-run{height:240px;flex:none;display:flex;flex-direction:column;border-top:2px solid #1e1f22;background:#1e1f22}
 .py-run .rh{display:flex;align-items:center;gap:8px;background:#2b2d30;padding:3px 8px;font:12px Arial,sans-serif;color:#dfe1e5;flex:none}
