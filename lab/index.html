@@ -78,52 +78,6 @@ button{font-family:inherit;cursor:pointer}
 .gal{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;padding:12px;overflow:auto}
 .gal figure{margin:0;background:#f4f6f8;border-radius:8px;overflow:hidden;font-size:13px;text-align:center;padding-bottom:6px}
 .gal img{width:100%;display:block;aspect-ratio:4/3;object-fit:cover}
-/* ───────── معالج النصوص (يشبه وورد) ───────── */
-.word{background:#f3f2f1}
-.wtabs{display:flex;gap:2px;background:var(--wblue);padding:0 8px;height:30px;align-items:flex-end}
-.wtabs button{border:0;background:none;color:#fff;font-size:13px;padding:5px 14px;border-radius:4px 4px 0 0}
-.wtabs button.on{background:#f3f2f1;color:var(--wblue);font-weight:700}
-.wtabs button.file{background:#1e4b86}
-.ribbon{background:#f3f2f1;border-bottom:1px solid #d6d4d2;display:flex;align-items:stretch;padding:4px 6px;gap:0;height:96px;flex:none}
-.grp{display:flex;flex-direction:column;align-items:center;padding:0 8px;border-left:1px solid #d6d4d2}
-.grp .gin{flex:1;display:flex;flex-direction:column;gap:4px;justify-content:center}
-.grp .gname{font-size:11px;color:#605e5c;padding-top:2px}
-.row{display:flex;gap:3px;align-items:center}
-.rb{height:28px;min-width:28px;border:1px solid transparent;border-radius:3px;background:none;font-size:14px;display:inline-flex;align-items:center;justify-content:center;padding:0 4px;color:#252423;position:relative}
-.rb:hover{background:#e1dfdd;border-color:#c8c6c4}.rb.on{background:#c8c6c4}
-.rb.big{flex-direction:column;height:72px;min-width:58px;font-size:12px;gap:4px}.rb.big .bi{font-size:26px;line-height:1}
-.rsel{height:26px;border:1px solid #c8c6c4;border-radius:2px;background:#fff;font-family:inherit;font-size:13px}
-.clr{width:14px;height:4px;position:absolute;bottom:3px;left:50%;margin-left:-7px}
-.dd{position:absolute;top:100%;right:0;background:#fff;border:1px solid #c8c6c4;box-shadow:0 6px 18px #0003;padding:8px;z-index:50;display:none;min-width:150px;font-size:12px;text-align:right;color:#222}
-.dd.on{display:block}
-.pal{display:grid;grid-template-columns:repeat(6,22px);gap:4px;margin:6px 0}
-.pal button{width:22px;height:22px;border:1px solid #0002;border-radius:3px}
-.pal button:hover{outline:2px solid #2b579a}
-.dd .dl{display:block;width:100%;text-align:right;border:0;background:none;padding:6px;border-radius:3px;font-size:12px}
-.dd .dl:hover{background:#e1dfdd}
-.styles{display:flex;gap:4px}
-.sty{width:74px;height:58px;border:1px solid #d6d4d2;background:#fff;border-radius:2px;font-size:11px;display:flex;flex-direction:column;justify-content:space-between;padding:4px;text-align:right}
-.sty:hover{border-color:#2b579a}.sty b{font-size:15px;color:#2b579a}
-.docwrap{flex:1;overflow:auto;padding:22px 0;background:#e6e6e6}
-.page{width:640px;min-height:860px;margin:0 auto;background:#fff;box-shadow:0 1px 4px #0003;padding:64px 70px}
-.ed{outline:none;min-height:700px;font:16px/1.6 Tajawal,sans-serif;color:#111;direction:rtl;text-align:right;word-wrap:break-word}
-.ed p,.ed h1,.ed h2,.ed ul,.ed ol,.ed div{margin:0 0 10px;padding:2px 4px}
-.ed h1{font-size:30px;color:#1f3864;font-weight:800}.ed h2{font-size:22px;color:#2f5496;font-weight:700}
-.ed ul,.ed ol{padding-right:30px}
-.ed img{max-width:100%;display:block;margin:6px auto;border-radius:4px}
-.wstatus{height:24px;flex:none;background:var(--wblue);color:#fff;font-size:12px;display:flex;align-items:center;gap:16px;padding:0 12px}
-/* لوحة ملف */
-.backstage{position:absolute;inset:0;display:none;z-index:40;background:#fff}
-.backstage.on{display:flex}
-.bsnav{width:190px;background:var(--wblue);color:#fff;padding:12px 0}
-.bsnav button{display:block;width:100%;border:0;background:none;color:#fff;text-align:right;padding:12px 22px;font-size:15px}
-.bsnav button:hover,.bsnav button.on{background:#ffffff26}
-.bsmain{flex:1;padding:30px 40px;overflow:auto}
-.bsmain h2{margin:0 0 20px;font-weight:400;font-size:30px}
-.fld{display:flex;flex-direction:column;gap:6px;max-width:420px;margin-bottom:14px;font-size:14px}
-.fld input{height:36px;border:1px solid #8a8886;padding:0 10px;font:15px Tajawal,sans-serif}
-.pbtn{height:38px;border:0;border-radius:4px;background:var(--wblue);color:#fff;padding:0 22px;font-size:15px;font-weight:700}
-.sbtn{height:38px;border:1px solid #8a8886;border-radius:4px;background:#fff;color:#222;padding:0 18px;font-size:14px}
 /* ───────── لوحة المهام ───────── */
 #panel{position:absolute;left:0;top:0;bottom:48px;width:300px;background:#fffffff2;z-index:800;display:flex;flex-direction:column;box-shadow:4px 0 20px #0003;transition:transform .25s}
 #panel.hide{transform:translateX(-292px)}
@@ -190,6 +144,14 @@ button{font-family:inherit;cursor:pointer}
 .toast{position:absolute;top:14px;left:50%;transform:translateX(-50%);background:#0f2530f0;color:#fff;padding:8px 18px;border-radius:20px;font-size:14px;z-index:1200;display:none}
 .toast.on{display:block;animation:tin .3s}
 @keyframes tin{from{opacity:0;transform:translate(-50%,-10px)}}
+
+.exbar{display:flex;gap:4px;align-items:center;padding:6px 8px;border-bottom:1px solid #e5e7ea;background:#fafbfc}
+.exbar button{border:1px solid transparent;background:none;border-radius:4px;font-size:12px;padding:4px 8px}
+.exbar button:hover{background:#e6f0fa;border-color:#c9dcf0}
+.exbar .expath{border:0;flex:1;text-align:left}
+.exside div{cursor:pointer}
+.fitem.sel{background:#cce4f7;outline:1px solid #99c9ef}
+.p2{width:100%;height:38px;border:1px solid #8a8886;border-radius:4px;padding:0 10px;font:16px Tajawal,sans-serif}
 </style>
 </head>
 <body>
@@ -206,11 +168,11 @@ button{font-family:inherit;cursor:pointer}
     <div class="ph"><small id="pUnit"></small><h3 id="pTitle"></h3><div class="pbar"><i id="pBar"></i></div></div>
     <div class="pintro" id="pIntro"></div>
     <div id="steps"></div>
-    <div class="pfoot"><button id="btnFinish" style="background:var(--green);color:#fff">🏁 تسليم المشروع</button><button id="btnBook" style="background:#eef3f6;color:var(--navy)">📖 صفحة الكتاب</button></div>
+    <div class="pfoot"><button id="btnFinish" style="background:var(--green);color:#fff">🏁 تسليم المشروع</button><button id="btnBook" style="background:#eef3f6;color:var(--navy)">📖 الكتاب</button><button id="btnReset" title="البدء من جديد" style="flex:none;width:40px;background:#fbeaea;color:#a33">↺</button></div>
   </div>
 
   <div id="startMenu"><h4>التطبيقات</h4><div class="sgrid" id="sgrid"></div>
-    <div class="suser"><div class="av">👦</div><span id="uname">الطالب</span><span style="flex:1"></span><button class="sbtn" style="height:30px" onclick="LAB.home()">↩ المعمل</button></div></div>
+    <div class="suser"><div class="av">👦</div><span id="uname">الطالب</span><span style="flex:1"></span><button class="sbtn" style="height:30px" onclick="LAB.home()">↩ المشاريع</button></div></div>
 
   <div id="taskbar">
     <button id="startBtn" title="ابدأ"><span class="winlogo"><i></i><i></i><i></i><i></i></span></button>
@@ -234,329 +196,7 @@ button{font-family:inherit;cursor:pointer}
 </div></div><div id="base"></div></div></div>
 <div id="rotate">📱↻ أدِر الجهاز أفقيًّا لرؤية أوضح</div>
 
-<script>
-'use strict';
-/* ════════ أدوات عامة ════════ */
-const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
-const el = (t, a = {}, h = '') => { const e = document.createElement(t); for (const k in a) { if (k === 'class') e.className = a[k]; else if (k.startsWith('on')) e[k] = a[k]; else e.setAttribute(k, a[k]); } if (h) e.innerHTML = h; return e; };
-const AR = n => String(n).replace(/\d/g, d => '٠١٢٣٤٥٦٧٨٩'[d]);
-const store = { get(k, d) { try { const v = localStorage.getItem('dglab.' + k); return v ? JSON.parse(v) : d; } catch (e) { return d; } }, set(k, v) { try { localStorage.setItem('dglab.' + k, JSON.stringify(v)); } catch (e) {} } };
-let AC; function beep(f = 660, d = .08, t = 'sine', v = .05) { try { AC = AC || new (window.AudioContext || window.webkitAudioContext)(); const o = AC.createOscillator(), g = AC.createGain(); o.type = t; o.frequency.value = f; g.gain.value = v; o.connect(g); g.connect(AC.destination); o.start(); g.gain.exponentialRampToValueAtTime(.0001, AC.currentTime + d); o.stop(AC.currentTime + d); } catch (e) {} }
-const yay = () => { beep(660, .1); setTimeout(() => beep(880, .12), 90); setTimeout(() => beep(1175, .18), 190); };
-function toast(m) { const t = $('#toast'); t.textContent = m; t.classList.remove('on'); void t.offsetWidth; t.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove('on'), 2600); }
-function fit() { const W = innerWidth, H = innerHeight, s = Math.min(W / 1440, H / 940); $('#laptop').style.transform = `translate(-50%,-50%) scale(${s})`; }
-addEventListener('resize', fit); fit();
-function tick() { const d = new Date(); $('#clock').innerHTML = d.toLocaleTimeString('ar-SA', { hour: '2-digit', minute: '2-digit' }) + '<br>' + d.toLocaleDateString('ar-SA-u-ca-gregory', { day: 'numeric', month: 'numeric', year: 'numeric' }); }
-tick(); setInterval(tick, 20000);
-
-/* ════════ صور الأماكن (رسوم SVG مضمّنة) ════════ */
-const svg = (body, sky = '#bfe6f5') => 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300"><rect width="400" height="300" fill="${sky}"/>${body}</svg>`);
-const PICS = [
-  ['المسجد', svg('<circle cx="330" cy="60" r="26" fill="#ffd54a"/><rect y="230" width="400" height="70" fill="#e8d9b0"/><rect x="110" y="140" width="180" height="95" fill="#f5f1e6"/><path d="M130 140 Q200 50 270 140Z" fill="#2e8b57"/><rect x="300" y="80" width="26" height="155" fill="#f5f1e6"/><path d="M296 80 L313 50 L330 80Z" fill="#2e8b57"/><rect x="180" y="185" width="40" height="50" rx="20" fill="#8d6e3f"/><rect x="135" y="170" width="22" height="30" rx="11" fill="#6aa9c9"/><rect x="243" y="170" width="22" height="30" rx="11" fill="#6aa9c9"/>')],
-  ['الكورنيش', svg('<circle cx="70" cy="70" r="28" fill="#ffcc4d"/><rect y="170" width="400" height="70" fill="#2b8fd6"/><path d="M0 185 q25 -10 50 0 t50 0 t50 0 t50 0 t50 0 t50 0 t50 0 t50 0" stroke="#fff" fill="none" stroke-width="3" opacity=".7"/><rect y="235" width="400" height="65" fill="#f0d89a"/><rect x="300" y="60" width="8" height="120" fill="#fff"/><path d="M304 60 q-30 -40 -60 -10 M304 60 q30 -40 60 -10" stroke="#fff" stroke-width="6" fill="none"/><g fill="#2e7d32"><rect x="60" y="190" width="6" height="50"/><path d="M63 190 l-25 10 M63 190 l25 10 M63 190 l-18 -12 M63 190 l18 -12" stroke="#2e7d32" stroke-width="6"/></g>')],
-  ['البرج', svg('<rect y="240" width="400" height="60" fill="#9aa5ad"/><rect x="40" y="150" width="60" height="90" fill="#7895a8"/><rect x="300" y="130" width="70" height="110" fill="#6d8da1"/><path d="M180 240 L190 40 L210 40 L220 240Z" fill="#cfd8dc"/><path d="M190 40 L200 5 L210 40Z" fill="#90a4ae"/><g fill="#4fc3f7" opacity=".8"><rect x="194" y="70" width="12" height="8"/><rect x="194" y="100" width="12" height="8"/><rect x="194" y="130" width="12" height="8"/><rect x="194" y="160" width="12" height="8"/><rect x="194" y="190" width="12" height="8"/></g>', '#9fd3f0')],
-  ['الحديقة', svg('<circle cx="340" cy="60" r="25" fill="#ffd54a"/><rect y="200" width="400" height="100" fill="#7cc36a"/><g fill="#2e7d32"><circle cx="80" cy="150" r="45"/><circle cx="300" cy="160" r="40"/></g><rect x="75" y="180" width="12" height="40" fill="#795548"/><rect x="295" y="185" width="10" height="35" fill="#795548"/><path d="M150 300 Q200 220 250 300" fill="#e0c48a"/><circle cx="200" cy="200" r="22" fill="#4fc3f7"/><g fill="#ff7043"><circle cx="140" cy="230" r="6"/><circle cx="260" cy="240" r="6"/><circle cx="120" cy="260" r="6"/></g>')],
-  ['السوق القديم', svg('<rect y="240" width="400" height="60" fill="#d7b98a"/><rect x="20" y="110" width="110" height="130" fill="#c9a26b"/><rect x="145" y="80" width="110" height="160" fill="#b98c55"/><rect x="270" y="120" width="110" height="120" fill="#c9a26b"/><g fill="#5d4037"><rect x="45" y="140" width="25" height="35"/><rect x="85" y="140" width="25" height="35"/><rect x="175" y="110" width="50" height="40"/><rect x="295" y="150" width="25" height="35"/><rect x="335" y="150" width="25" height="35"/></g><g fill="#e65100"><path d="M20 200 h110 l-10 20 h-90z"/><path d="M145 195 h110 l-10 20 h-90z"/><path d="M270 205 h110 l-10 20 h-90z"/></g>', '#ffe0b2')],
-  ['المتحف', svg('<rect y="240" width="400" height="60" fill="#cfd8dc"/><path d="M80 120 L200 60 L320 120Z" fill="#eceff1"/><rect x="80" y="120" width="240" height="14" fill="#cfd8dc"/><g fill="#fafafa"><rect x="95" y="134" width="20" height="96"/><rect x="145" y="134" width="20" height="96"/><rect x="235" y="134" width="20" height="96"/><rect x="285" y="134" width="20" height="96"/></g><rect x="180" y="170" width="40" height="60" fill="#8d6e63"/><rect x="70" y="228" width="260" height="14" fill="#b0bec5"/>', '#c5e1f5')],
-];
-
-/* ════════ بيانات المشاريع (الابتدائي) ════════ */
-const PROJ = {
-  4: { 1: [['الوحدة الأولى: تعلم الأساسيات', 'إعداد سطح المكتب وتنظيم الملفات', 39, ['سطح المكتب', 'مستكشف الملفات', 'الإعدادات']],
-           ['الوحدة الثانية: العمل على النص', 'مقال عن مدينتي', 83, ['وورد', 'المفكرة', 'الصور'], 'g4u2'],
-           ['الوحدة الثالثة: عالمي المتصل', 'البحث الآمن في الإنترنت', 114, ['المتصفح', 'المفكرة']],
-           ['الوحدة الرابعة: البرمجة باستخدام سكراتش', 'مشروع سكراتش', 157, ['سكراتش']]],
-       2: [['الوحدة الأولى: عرضي التقديمي', 'عرض تقديمي', 213, ['باوربوينت', 'الصور']], ['الوحدة الثانية: العمل على الأرقام', 'جدول بيانات', 239, ['إكسل']], ['الوحدة الثالثة: استخدام الوسائط المتعددة', 'الصور والصوت', 270, ['الصور', 'مسجل الصوت']], ['الوحدة الرابعة: مقدمة في علم الروبوت', 'برمجة الروبوت', 300, ['محاكي الروبوت']]] },
-  5: { 1: [['الوحدة الأولى: تعلم الأساسيات', 'مشروع الوحدة', 55, ['سطح المكتب']], ['الوحدة الثانية: التعامل مع المستندات', 'مستند متكامل', 97, ['وورد', 'الصور']], ['الوحدة الثالثة: الوسائط المتعددة', 'مشروع الوسائط', 155, ['الصور', 'الفيديو']], ['الوحدة الرابعة: البرمجة والتفاعل في سكراتش', 'لعبة تفاعلية', 225, ['سكراتش']]],
-       2: [['الوحدة الأولى: أدوات البحث والاتصال', 'مشاركة الملفات', 281, ['المتصفح', 'البريد']], ['الوحدة الثانية: جداول البيانات', 'جدول درجات', 315, ['إكسل']], ['الوحدة الثالثة: وسائل التواصل الاجتماعي', 'مدونة', 352, ['المتصفح']], ['الوحدة الرابعة: برمجة الروبوت', 'رسم الأشكال بالروبوت', 409, ['محاكي الروبوت']]] },
-  6: { 1: [['الوحدة الأولى: التصميم ثلاثي الأبعاد', 'تصميم مجسم', 56, ['التصميم ثلاثي الأبعاد']], ['الوحدة الثانية: جداول البيانات', 'مخطط بياني', 91, ['إكسل']], ['الوحدة الثالثة: قواعد البيانات', 'قاعدة بيانات', 127, ['قواعد البيانات']], ['الوحدة الرابعة: البرمجة باستخدام سكراتش', 'لعبة سكراتش', 191, ['سكراتش']]],
-       2: [['الوحدة الأولى: التصميم المتقدم للمستندات', 'مستند متقدم', 246, ['وورد']], ['الوحدة الثانية: تصميم المواقع الإلكترونية', 'صفحة إلكترونية', 292, ['محرر المواقع', 'المتصفح']], ['الوحدة الثالثة: تصميم ألعاب جهاز الحاسب', 'تصميم لعبة', 327, ['محرر الألعاب']], ['الوحدة الرابعة: المستشعرات في علم الروبوت', 'روبوت بالمستشعرات', 378, ['محاكي الروبوت']]] },
-};
-const GN = { 4: 'الرابع', 5: 'الخامس', 6: 'السادس' };
-const BOOKURL = { 4: { 1: '../grade4/' } };
-
-/* ════════ التطبيقات ════════ */
-const APPS = {
-  word: { n: 'Word', ar: 'مايكروسوفت وورد', ic: 'W', c: '#2b579a', w: 880, h: 690, open: openWord },
-  notes: { n: 'المفكرة', ar: 'المفكرة', ic: '📝', c: '#f4b400', w: 520, h: 420, open: openNotes },
-  explorer: { n: 'المستندات', ar: 'مستكشف الملفات', ic: '📁', c: '#f2b84b', w: 720, h: 460, open: openExplorer },
-  photos: { n: 'الصور', ar: 'الصور', ic: '🖼️', c: '#0078d4', w: 720, h: 520, open: openPhotos },
-  book: { n: 'الكتاب', ar: 'الكتاب التفاعلي', ic: '📖', c: '#07a869', open: () => { const u = BOOKURL[LAB.g] && BOOKURL[LAB.g][LAB.s]; if (u) window.open(u + '#p=' + LAB.P.page, '_blank'); } },
-};
-const wins = {}; let zTop = 20;
-function appIcon(a) { const A = APPS[a]; return `<div class="ic" style="background:${A.c};color:#fff;font-weight:800;font-family:Segoe UI,Arial">${A.ic}</div>`; }
-function buildDesktop(list) {
-  const I = $('#icons'); I.innerHTML = '';
-  list.forEach(a => { const b = el('button', { class: 'dicon', 'data-app': a }, appIcon(a) + `<span>${APPS[a].n}</span>`); b.ondblclick = () => launch(a); b.onclick = e => { $$('.dicon').forEach(x => x.classList.remove('sel')); b.classList.add('sel'); if (matchMedia('(pointer:coarse)').matches) launch(a); }; I.appendChild(b); });
-  const S = $('#sgrid'); S.innerHTML = '';
-  list.forEach(a => { const b = el('button', { class: 'sapp', 'data-sapp': a }, `<div class="ic" style="background:${APPS[a].c}">${APPS[a].ic}</div>${APPS[a].ar}`); b.onclick = () => { launch(a); $('#startMenu').classList.remove('on'); }; S.appendChild(b); });
-}
-$('#startBtn').onclick = e => { e.stopPropagation(); $('#startMenu').classList.toggle('on'); $('#startBtn').classList.toggle('on'); };
-$('#desk').addEventListener('mousedown', e => { if (!e.target.closest('#startMenu,#startBtn')) { $('#startMenu').classList.remove('on'); $('#startBtn').classList.remove('on'); } });
-
-function launch(a, arg) {
-  const A = APPS[a]; if (!A.w) return A.open(arg);
-  if (wins[a]) { const w = wins[a]; w.el.classList.remove('min'); focusWin(a); if (arg && w.onArg) w.onArg(arg); return w; }
-  const n = Object.keys(wins).length;
-  const w = el('div', { class: 'win' }); w.style.cssText = `width:${A.w}px;height:${A.h}px;left:${Math.max(4, Math.min(312 + n * 24, 1312 - 112 - A.w))}px;top:${Math.min(8 + n * 22, 736 - A.h)}px`;
-  w.innerHTML = `<div class="wtitle"><span class="wi">${A.ic.length < 3 ? `<b style="color:${A.c}">${A.ic}</b>` : A.ic}</span><span class="wt">${A.ar}</span><div class="wctl"><button class="x" title="إغلاق">✕</button><button class="mx" title="تكبير">☐</button><button class="mn" title="تصغير">—</button></div></div><div class="wbody"></div>`;
-  $('#wins').appendChild(w);
-  const W = wins[a] = { el: w, body: $('.wbody', w), title: $('.wt', w), app: a };
-  $('.x', w).onclick = () => closeWin(a); $('.mn', w).onclick = () => { w.classList.add('min'); renderTasks(); }; $('.mx', w).onclick = () => w.classList.toggle('max');
-  $('.wtitle', w).ondblclick = () => w.classList.toggle('max');
-  w.addEventListener('mousedown', () => focusWin(a), true);
-  drag(w, $('.wtitle', w));
-  A.open(W, arg); focusWin(a); renderTasks(); beep(520, .05);
-  LAB.event('open:' + a);
-  return W;
-}
-function closeWin(a) { const W = wins[a]; if (!W) return; if (W.onClose && W.onClose() === false) return; W.el.remove(); delete wins[a]; renderTasks(); }
-function focusWin(a) { Object.values(wins).forEach(w => w.el.style.zIndex = w.app === a ? ++zTop : w.el.style.zIndex); LAB.front = a; renderTasks(); }
-function renderTasks() { const T = $('#tasks'); T.innerHTML = ''; Object.values(wins).forEach(w => { const b = el('button', { class: 'tbtn' + (LAB.front === w.app && !w.el.classList.contains('min') ? ' act' : '') }, `<span style="font-weight:800;color:${APPS[w.app].c};font-family:Arial">${APPS[w.app].ic}</span><span>${APPS[w.app].n}</span>`); b.onclick = () => { if (w.el.classList.contains('min')) { w.el.classList.remove('min'); focusWin(w.app); } else if (LAB.front === w.app) { w.el.classList.add('min'); renderTasks(); } else focusWin(w.app); }; T.appendChild(b); }); }
-function scaleNow() { const r = $('#screen').getBoundingClientRect(); return r.width / 1312; }
-function drag(w, h) {
-  const start = (cx, cy) => { if (w.classList.contains('max')) return null; const s = scaleNow(), x0 = w.offsetLeft, y0 = w.offsetTop; return (mx, my) => { w.style.left = Math.min(1250, Math.max(-w.offsetWidth + 80, x0 + (mx - cx) / s)) + 'px'; w.style.top = Math.min(700, Math.max(0, y0 + (my - cy) / s)) + 'px'; }; };
-  h.addEventListener('mousedown', e => { if (e.target.closest('button')) return; const mv = start(e.clientX, e.clientY); if (!mv) return; const m = ev => mv(ev.clientX, ev.clientY), u = () => { removeEventListener('mousemove', m); removeEventListener('mouseup', u); }; addEventListener('mousemove', m); addEventListener('mouseup', u); });
-  h.addEventListener('touchstart', e => { if (e.target.closest('button')) return; const t = e.touches[0], mv = start(t.clientX, t.clientY); if (!mv) return; const m = ev => { mv(ev.touches[0].clientX, ev.touches[0].clientY); ev.preventDefault(); }, u = () => { h.removeEventListener('touchmove', m); h.removeEventListener('touchend', u); }; h.addEventListener('touchmove', m, { passive: false }); h.addEventListener('touchend', u); }, { passive: true });
-}
-
-/* ── المفكرة ── */
-function openNotes(W) {
-  W.body.innerHTML = `<div class="nbar"><span>ملف</span><span>تحرير</span><span>عرض</span></div><textarea class="notes" placeholder="اكتب ملاحظاتك عن الأماكن المهمة في مدينتك هنا..."></textarea>`;
-  const t = $('textarea', W.body); t.value = store.get('notes', ''); W.title.textContent = 'ملاحظات المشروع - المفكرة';
-  t.oninput = () => { store.set('notes', t.value); LAB.check(); };
-  setTimeout(() => t.focus(), 50);
-}
-/* ── مستكشف الملفات ── */
-function openExplorer(W) {
-  W.body.innerHTML = `<div class="expath">هذا الكمبيوتر ‹ المستندات</div><div class="exp"><div class="exside"><div>⭐ الوصول السريع</div><div>🖥️ سطح المكتب</div><div class="on">📄 المستندات</div><div>🖼️ الصور</div><div>⬇️ التنزيلات</div></div><div class="exmain"></div></div>`;
-  W.refresh = () => { const M = $('.exmain', W.body), D = store.get('docs', []); M.innerHTML = D.length ? '' : '<div class="empty">لا توجد ملفات بعد. احفظ مستندك من وورد (ملف ← حفظ باسم) ليظهر هنا.</div>'; D.forEach(d => { const f = el('div', { class: 'fitem', title: 'افتح في وورد' }, `<span class="fi" style="color:#2b579a">🗎</span>${d.name}.docx<small style="color:#889">${new Date(d.t).toLocaleDateString('ar-SA-u-ca-gregory')}</small>`); f.ondblclick = f.onclick = () => launch('word', d); M.appendChild(f); }); };
-  W.refresh(); W.onArg = () => W.refresh();
-}
-/* ── الصور ── */
-function openPhotos(W) {
-  W.body.innerHTML = '<div class="gal">' + PICS.map(p => `<figure><img src="${p[1]}" alt="${p[0]}"><figcaption>${p[0]}</figcaption></figure>`).join('') + '</div>';
-  W.title.textContent = 'الصور - أماكن في مدينتي';
-}
-
-/* ════════ معالج النصوص ════════ */
-const FONTS = ['Tajawal', 'Arial', 'Tahoma', 'Times New Roman', 'Courier New', 'Amiri Quran'];
-const SIZES = [10, 11, 12, 14, 16, 18, 20, 24, 28, 32, 36, 48];
-const COLORS = ['#000000', '#7f7f7f', '#c00000', '#ff0000', '#ffc000', '#ffff00', '#92d050', '#00b050', '#00b0f0', '#0070c0', '#002060', '#7030a0', '#ffffff', '#f2dcdb', '#fde9d9', '#fff2cc', '#e2efda', '#ddebf7', '#e4dfec', '#d9e1f2', '#fce4d6', '#ededed', '#c6e0b4', '#bdd7ee'];
-const SHADES = ['#fff2cc', '#e2efda', '#ddebf7', '#fce4d6', '#e4dfec', '#f2dcdb', '#d9f2f2', '#ededed', '#ffe699', '#c6e0b4', '#bdd7ee', '#f8cbad'];
-let ED = null, savedRange = null, WORD = null;
-function pal(list, fn) { return `<div class="pal">${list.map(c => `<button style="background:${c}" data-c="${c}" onmousedown="event.preventDefault()" onclick="${fn}('${c}')"></button>`).join('')}</div>`; }
-function openWord(W, doc) {
-  WORD = W; W.el.classList.add('word');
-  W.body.innerHTML = `
-  <div class="wtabs"><button class="file" data-t="file">ملف</button><button class="on" data-t="home">الصفحة الرئيسية</button><button data-t="insert">إدراج</button><button data-t="layout">تخطيط</button><button data-t="review">مراجعة</button><button data-t="view">عرض</button></div>
-  <div class="ribbon" id="rHome">
-    <div class="grp"><div class="gin"><button class="rb big" data-cmd="paste" title="لصق"><span class="bi">📋</span>لصق</button></div><div class="gname">الحافظة</div></div>
-    <div class="grp" id="gFont"><div class="gin">
-      <div class="row"><select class="rsel" id="fName" style="width:130px" title="الخط">${FONTS.map(f => `<option style="font-family:'${f}'">${f}</option>`).join('')}</select><select class="rsel" id="fSize" style="width:52px" title="حجم الخط">${SIZES.map(s => `<option ${s == 12 ? 'selected' : ''}>${s}</option>`).join('')}</select></div>
-      <div class="row">
-        <button class="rb" data-cmd="bold" id="bB" title="غامق (Ctrl+B)"><b>B</b></button><button class="rb" data-cmd="italic" title="مائل (Ctrl+I)"><i style="font-family:serif">I</i></button><button class="rb" data-cmd="underline" title="تسطير (Ctrl+U)"><u>U</u></button>
-        <span style="position:relative"><button class="rb" data-dd="ddFore" id="bFore" title="لون الخط"><b style="font-family:serif">A</b><span class="clr" style="background:#c00000"></span></button><div class="dd" id="ddFore"><b>لون الخط</b>${pal(COLORS, 'W_fore')}</div></span>
-        <span style="position:relative"><button class="rb" data-dd="ddHi" id="bHi" title="لون تمييز النص">🖍️<span class="clr" style="background:#ffff00"></span></button><div class="dd" id="ddHi"><b>لون تمييز النص</b>${pal(['#ffff00', '#00ff00', '#00ffff', '#ff00ff', '#ffc000', '#ff6b6b', 'transparent'], 'W_hi')}</div></span>
-        <button class="rb" data-cmd="removeFormat" title="مسح التنسيق بأكمله">🧽</button>
-      </div></div><div class="gname">خط</div></div>
-    <div class="grp" id="gPara"><div class="gin">
-      <div class="row"><button class="rb" data-cmd="insertUnorderedList" id="bUl" title="تعداد نقطي">⁝☰</button><button class="rb" data-cmd="insertOrderedList" title="تعداد رقمي">١☰</button>
-        <span style="position:relative"><button class="rb" data-dd="ddLine" id="bLine" title="تباعد الأسطر">↕☰</button><div class="dd" id="ddLine"><b>تباعد الأسطر والفقرات</b>${[1, 1.15, 1.5, 2, 2.5].map(v => `<button class="dl" onmousedown="event.preventDefault()" onclick="W_line(${v})">${v}</button>`).join('')}</div></span>
-        <span style="position:relative"><button class="rb" data-dd="ddBorder" id="bBorder" title="الحدود والتظليل">▦ <small>الحدود</small></button><div class="dd" id="ddBorder" style="min-width:210px"><b>حدود الفقرة</b>
-          <button class="dl" onmousedown="event.preventDefault()" onclick="W_border('2px solid')">▭ حدود خارجية</button><button class="dl" onmousedown="event.preventDefault()" onclick="W_border('4px double')">▭ حدود مزدوجة</button><button class="dl" onmousedown="event.preventDefault()" onclick="W_border('2px dashed')">▭ حدود متقطعة</button><button class="dl" onmousedown="event.preventDefault()" onclick="W_border('none')">✕ بلا حدود</button>
-          <b>لون الحدود</b>${pal(['#2b579a', '#c00000', '#00b050', '#7030a0', '#ffc000', '#000000'], 'W_bcolor')}
-          <b>التظليل (لون خلفية الفقرة)</b>${pal(SHADES, 'W_shade')}<button class="dl" onmousedown="event.preventDefault()" onclick="W_shade('')">✕ بلا تظليل</button></div></span>
-      </div>
-      <div class="row" id="rowAlign"><button class="rb" data-cmd="justifyRight" title="محاذاة لليمين">⫸</button><button class="rb" data-cmd="justifyCenter" title="توسيط">≡</button><button class="rb" data-cmd="justifyLeft" title="محاذاة لليسار">⫷</button><button class="rb" data-cmd="justifyFull" id="bJust" title="ضبط (توزيع النص)">☰</button>
-        <button class="rb" data-cmd="indent" title="زيادة المسافة البادئة">⇤</button><button class="rb" data-cmd="outdent" title="إنقاص المسافة البادئة">⇥</button></div>
-      </div><div class="gname">فقرة</div></div>
-    <div class="grp" id="gStyles"><div class="gin"><div class="styles"><button class="sty" data-block="P" onmousedown="event.preventDefault()"><b style="color:#111;font-size:13px">أ ب ج</b>عادي</button><button class="sty" data-block="H1" id="sTitle" onmousedown="event.preventDefault()"><b style="font-size:18px">أ ب</b>عنوان</button><button class="sty" data-block="H2" onmousedown="event.preventDefault()"><b>أ ب ج</b>عنوان ١</button></div></div><div class="gname">الأنماط</div></div>
-    <div class="grp"><div class="gin"><button class="rb" data-cmd="undo" title="تراجع (Ctrl+Z)">↶ تراجع</button><button class="rb" data-cmd="redo" title="إعادة">↷ إعادة</button></div><div class="gname">تحرير</div></div>
-  </div>
-  <div class="ribbon" id="rInsert" style="display:none">
-    <div class="grp"><div class="gin"><button class="rb big" id="bPic" onclick="W_picDlg()"><span class="bi">🖼️</span>صور</button></div><div class="gname">رسومات</div></div>
-    <div class="grp"><div class="gin"><button class="rb big" onclick="W_hr()"><span class="bi">―</span>خط أفقي</button></div><div class="gname">أشكال</div></div>
-    <div class="grp"><div class="gin"><button class="rb big" onclick="W_table()"><span class="bi">▦</span>جدول</button></div><div class="gname">جداول</div></div>
-    <div class="grp"><div class="gin"><button class="rb big" onclick="W_date()"><span class="bi">📅</span>التاريخ</button></div><div class="gname">نص</div></div>
-  </div>
-  <div class="ribbon" id="rOther" style="display:none"><div style="padding:20px;color:#666;font-size:13px">أدوات هذا التبويب غير مطلوبة في هذا المشروع. ارجع إلى «الصفحة الرئيسية» أو «إدراج».</div></div>
-  <div class="docwrap"><div class="page"><div class="ed" contenteditable="true" spellcheck="false"><p><br></p></div></div></div>
-  <div class="wstatus"><span id="wPage">صفحة ١ من ١</span><span id="wWords">٠ كلمة</span><span>العربية (السعودية)</span><span style="flex:1"></span><span>١٠٠٪</span></div>
-  <div class="backstage" id="bs"><div class="bsnav"><button onclick="W_bs(false)">→ رجوع</button><button class="on" id="bsSave">حفظ باسم</button><button onclick="W_new()">جديد</button><button onclick="W_download()">تنزيل نسخة</button></div>
-    <div class="bsmain"><h2>حفظ باسم</h2><div class="fld"><label>المكان</label><div style="padding:8px 10px;background:#f3f2f1;border-radius:4px">📄 هذا الكمبيوتر ‹ المستندات</div></div>
-      <div class="fld"><label for="fnm">اسم الملف</label><input id="fnm" value="مستند1"></div>
-      <div class="fld"><label>نوع الملف</label><div style="padding:8px 10px;background:#f3f2f1;border-radius:4px">مستند Word (‎*.docx)</div></div>
-      <div style="display:flex;gap:10px"><button class="pbtn" id="btnSave" onclick="W_save()">💾 حفظ</button><button class="sbtn" onclick="W_download()">⬇️ تنزيل نسخة على جهازي (.doc)</button></div>
-      <p style="font-size:13px;color:#666;margin-top:24px">💡 اختر اسمًا يدل على محتوى الملف، مثل: «مقال عن مدينتي».</p></div></div>`;
-  ED = $('.ed', W.body);
-  try { document.execCommand('styleWithCSS', false, true); document.execCommand('defaultParagraphSeparator', false, 'p'); } catch (e) {}
-  W.doc = null; W.dirty = false; setTitle();
-  // التبويبات
-  $$('.wtabs button', W.body).forEach(b => b.onclick = () => { if (b.dataset.t === 'file') return W_bs(true); $$('.wtabs button', W.body).forEach(x => x.classList.toggle('on', x === b)); $('#rHome', W.body).style.display = b.dataset.t === 'home' ? '' : 'none'; $('#rInsert', W.body).style.display = b.dataset.t === 'insert' ? '' : 'none'; $('#rOther', W.body).style.display = /layout|review|view/.test(b.dataset.t) ? '' : 'none'; if (b.dataset.t === 'insert') LAB.event('tab:insert'); });
-  // الأوامر
-  $$('[data-cmd]', W.body).forEach(b => { b.onmousedown = e => e.preventDefault(); b.onclick = () => { restore(); if (b.dataset.cmd === 'paste') { toast('استخدم Ctrl + V للصق'); return; } document.execCommand(b.dataset.cmd, false, null); after(); }; });
-  $$('[data-dd]', W.body).forEach(b => { b.onmousedown = e => e.preventDefault(); b.onclick = e => { e.stopPropagation(); const d = $('#' + b.dataset.dd, W.body), on = d.classList.contains('on'); $$('.dd', W.body).forEach(x => x.classList.remove('on')); if (!on) d.classList.add('on'); }; });
-  W.body.addEventListener('mousedown', e => { if (!e.target.closest('.dd,[data-dd]')) $$('.dd', W.body).forEach(x => x.classList.remove('on')); });
-  $$('[data-block]', W.body).forEach(b => b.onclick = () => { restore(); document.execCommand('formatBlock', false, '<' + b.dataset.block + '>'); after(); });
-  $('#fName', W.body).onchange = e => { restore(); document.execCommand('fontName', false, e.target.value); after(); };
-  $('#fSize', W.body).onchange = e => { restore(); setSize(+e.target.value); after(); };
-  ED.addEventListener('input', () => { W.dirty = true; setTitle(); fixEmpty(); LAB.check(); });
-  ED.addEventListener('keydown', e => { if (e.ctrlKey || e.metaKey) { const k = e.key.toLowerCase(); if (k === 's') { e.preventDefault(); W_bs(true); } } });
-  ED.addEventListener('keyup', syncUI); ED.addEventListener('mouseup', syncUI);
-  W.onArg = d => loadDoc(d);
-  W.onClose = () => { if (W.dirty && !confirm('لم تحفظ التغييرات. هل تريد إغلاق وورد دون حفظ؟')) return false; ED = null; WORD = null; };
-  if (doc) loadDoc(doc); else { const d = store.get('draft', null); if (d) { ED.innerHTML = d; } }
-  setTimeout(() => { ED.focus(); LAB.check(); }, 60);
-}
-document.addEventListener('selectionchange', () => { if (!ED) return; const s = getSelection(); if (s.rangeCount && ED.contains(s.anchorNode)) savedRange = s.getRangeAt(0).cloneRange(); });
-function restore() { if (!ED) return; ED.focus(); if (savedRange) { const s = getSelection(); s.removeAllRanges(); s.addRange(savedRange); } }
-function after() { if (!ED) return; normalizeSpans(); WORD.dirty = true; setTitle(); store.set('draft', ED.innerHTML); syncUI(); LAB.check(); }
-function fixEmpty() { if (!ED.firstChild || ED.innerHTML === '' || ED.innerHTML === '<br>') ED.innerHTML = '<p><br></p>'; store.set('draft', ED.innerHTML); }
-function setTitle() { if (!WORD) return; WORD.title.textContent = (WORD.doc ? WORD.doc.name : 'مستند1') + (WORD.dirty ? ' •' : '') + ' - Word'; }
-function syncUI() { if (!ED || !WORD) return; const n = (ED.innerText.trim().match(/\S+/g) || []).length; $('#wWords', WORD.body).textContent = AR(n) + ' كلمة'; ['bold', 'italic', 'underline', 'insertUnorderedList', 'justifyFull'].forEach(c => { const b = $(`[data-cmd="${c}"]`, WORD.body); try { b && b.classList.toggle('on', document.queryCommandState(c)); } catch (e) {} }); const s = getSelection(); if (s.rangeCount && ED.contains(s.anchorNode)) { const n2 = s.anchorNode.nodeType === 3 ? s.anchorNode.parentElement : s.anchorNode, cs = getComputedStyle(n2); const fs = Math.round(parseFloat(cs.fontSize) * .75); const sel = $('#fSize', WORD.body); if (SIZES.includes(fs)) sel.value = fs; const ff = cs.fontFamily.split(',')[0].replace(/["']/g, ''); if (FONTS.includes(ff)) $('#fName', WORD.body).value = ff; } }
-function setSize(pt) { document.execCommand('fontSize', false, '7'); $$('font[size="7"]', ED).forEach(f => { const s = el('span'); s.style.fontSize = pt + 'pt'; while (f.firstChild) s.appendChild(f.firstChild); f.replaceWith(s); }); $$('[style*="xxx-large"]', ED).forEach(x => x.style.fontSize = pt + 'pt'); }
-function normalizeSpans() { $$('font', ED).forEach(f => { const s = el('span'); if (f.color) s.style.color = f.color; if (f.face) s.style.fontFamily = f.face; while (f.firstChild) s.appendChild(f.firstChild); f.replaceWith(s); }); }
-function blocksInSel() { const s = getSelection(); if (!s.rangeCount) return []; const r = s.getRangeAt(0); const out = []; [...ED.children].forEach(c => { if (r.intersectsNode(c)) out.push(c); }); if (!out.length) { let n = r.startContainer; while (n && n.parentNode !== ED) n = n.parentNode; if (n && n.nodeType === 1) out.push(n); } return out; }
-let lastBorder = '2px solid', lastBColor = '#2b579a';
-window.W_fore = c => { restore(); document.execCommand('foreColor', false, c); $('#bFore .clr', WORD.body).style.background = c; closeDD(); after(); };
-window.W_hi = c => { restore(); document.execCommand(document.queryCommandSupported('hiliteColor') ? 'hiliteColor' : 'backColor', false, c); closeDD(); after(); };
-window.W_line = v => { restore(); blocksInSel().forEach(b => b.style.lineHeight = v * 1.6); closeDD(); after(); };
-window.W_border = v => { restore(); lastBorder = v; blocksInSel().forEach(b => { b.style.border = v === 'none' ? '' : v + ' ' + lastBColor; b.style.padding = v === 'none' ? '' : '8px 12px'; b.style.borderRadius = ''; }); closeDD(); after(); };
-window.W_bcolor = c => { restore(); lastBColor = c; blocksInSel().forEach(b => { if (b.style.borderStyle && b.style.borderStyle !== 'none') b.style.borderColor = c; else { b.style.border = lastBorder + ' ' + c; b.style.padding = '8px 12px'; } }); closeDD(); after(); };
-window.W_shade = c => { restore(); blocksInSel().forEach(b => { b.style.backgroundColor = c; if (c && !b.style.padding) b.style.padding = '8px 12px'; }); closeDD(); after(); };
-function closeDD() { $$('.dd', WORD.body).forEach(x => x.classList.remove('on')); }
-window.W_picDlg = () => { const s = savedRange; modal(`<h2>🖼️ إدراج صورة</h2><p style="font-size:14px;margin-top:0">اختر صورة لأحد الأماكن في مدينتك:</p><div class="picgrid">${PICS.map((p, i) => `<figure onclick="W_pic(${i})"><img src="${p[1]}" alt="${p[0]}"><figcaption>${p[0]}</figcaption></figure>`).join('')}</div><div style="text-align:left;margin-top:12px"><button class="sbtn" onclick="modal()">إلغاء</button></div>`); savedRange = s; };
-window.W_pic = i => { modal(); restore(); document.execCommand('insertHTML', false, `<img src="${PICS[i][1]}" alt="${PICS[i][0]}" style="width:60%"><p><br></p>`); after(); LAB.event('pic'); };
-window.W_hr = () => { restore(); document.execCommand('insertHorizontalRule'); after(); };
-window.W_table = () => { restore(); document.execCommand('insertHTML', false, '<table style="border-collapse:collapse;width:100%">' + '<tr>' + '<td style="border:1px solid #888;padding:6px">&nbsp;</td>'.repeat(3) + '</tr>' + ('<tr>' + '<td style="border:1px solid #888;padding:6px">&nbsp;</td>'.repeat(3) + '</tr>').repeat(2) + '</table><p><br></p>'); after(); };
-window.W_date = () => { restore(); document.execCommand('insertText', false, new Date().toLocaleDateString('ar-SA-u-ca-gregory', { year: 'numeric', month: 'long', day: 'numeric' })); after(); };
-window.W_bs = on => { const b = $('#bs', WORD.body); b.classList.toggle('on', !!on); if (on) { const i = $('#fnm', WORD.body); i.value = WORD.doc ? WORD.doc.name : 'مستند1'; setTimeout(() => { i.focus(); i.select(); }, 50); LAB.event('file'); } };
-window.W_save = () => { const nm = $('#fnm', WORD.body).value.trim().replace(/[\\/:*?"<>|]/g, ''); if (!nm) return toast('اكتب اسمًا للملف'); const D = store.get('docs', []); let d = D.find(x => x.name === nm); if (!d) { d = { name: nm }; D.push(d); } d.html = ED.innerHTML; d.t = Date.now(); store.set('docs', D); WORD.doc = { name: nm }; WORD.dirty = false; WORD.savedHtml = ED.innerHTML; setTitle(); W_bs(false); toast('✔ تم حفظ «' + nm + '» في المستندات'); beep(880, .1); if (wins.explorer) wins.explorer.refresh(); LAB.event('save'); LAB.check(); };
-window.W_new = () => { if (WORD.dirty && !confirm('هل تريد بدء مستند جديد؟ ستفقد التغييرات غير المحفوظة.')) return; ED.innerHTML = '<p><br></p>'; WORD.doc = null; WORD.dirty = false; store.set('draft', ''); setTitle(); W_bs(false); LAB.check(); };
-window.W_download = () => { const nm = ($('#fnm', WORD.body).value || 'مستند').trim(); const html = `<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word"><head><meta charset="utf-8"><title>${nm}</title></head><body dir="rtl" style="font-family:Tajawal,Arial">${ED.innerHTML}</body></html>`; const a = el('a', { href: URL.createObjectURL(new Blob(['\ufeff' + html], { type: 'application/msword' })), download: nm + '.doc' }); document.body.appendChild(a); a.click(); a.remove(); };
-function loadDoc(d) { const D = store.get('docs', []), x = D.find(y => y.name === d.name); if (!x) return; ED.innerHTML = x.html; WORD.doc = { name: x.name }; WORD.dirty = false; WORD.savedHtml = x.html; setTitle(); LAB.check(); }
-
-/* ════════ النوافذ المنبثقة ════════ */
-window.modal = h => { const m = $('#modal'); if (!h) { m.classList.remove('on'); return; } $('#mbox').innerHTML = h; m.classList.add('on'); };
-$('#modal').onclick = e => { if (e.target.id === 'modal') modal(); };
-
-/* ════════ مشروع: مقال عن مدينتي (رابع ف١ – الوحدة الثانية ص ٨٣) ════════ */
-function wordsOf(t) { return (t.match(/[\u0600-\u06FFA-Za-z0-9]+/g) || []).length; }
-function docInfo() {
-  if (!ED) { const d = store.get('draft', ''); const tmp = el('div'); tmp.innerHTML = d || ''; return analyze(tmp, false); }
-  return analyze(ED, true);
-}
-function analyze(root, live) {
-  const blocks = [...root.children].filter(b => b.textContent.trim() || b.querySelector('img'));
-  const tblocks = blocks.filter(b => b.textContent.trim());
-  const title = tblocks[0], body = tblocks.slice(1);
-  const cs = e => live ? getComputedStyle(e) : (e.style || {});
-  const textSize = b => { let mx = 0, w = 0; const it = document.createTreeWalker(b, NodeFilter.SHOW_TEXT); let n; while ((n = it.nextNode())) { if (!n.nodeValue.trim()) continue; const c = getComputedStyle(n.parentElement); mx = Math.max(mx, parseFloat(c.fontSize)); if (+c.fontWeight >= 600 || c.fontWeight === 'bold') w++; } return { size: mx, bold: w > 0 }; };
-  const r = { blocks, title, body, words: wordsOf(body.map(b => b.textContent).join(' ')), pics: root.querySelectorAll('img').length };
-  if (live && title) {
-    const t = textSize(title), sizes = body.map(b => textSize(b).size).filter(Boolean), base = sizes.length ? Math.min(...sizes) : 21.3;
-    r.titleOk = /^H[12]$/.test(title.tagName) || t.size >= base + 3 || (t.bold && !body.every(b => textSize(b).bold) && t.size >= base) ;
-    r.titleWords = wordsOf(title.textContent);
-    r.align = body.some(b => { const a = b.style.textAlign || (b.getAttribute('align') || ''); return a && a !== 'start' || b.style.lineHeight; });
-    r.fontChange = body.some(b => b.querySelector('span[style*="font"],span[style*="color"],b,strong,i,u') || b.style.fontFamily);
-    r.list = !!root.querySelector('ul,ol');
-    const deco = body.filter(b => { const c = getComputedStyle(b); return c.borderTopStyle !== 'none' && parseFloat(c.borderTopWidth) > 0 && c.backgroundColor && c.backgroundColor !== 'rgba(0, 0, 0, 0)' && c.backgroundColor !== 'transparent'; });
-    r.deco = deco.length; r.decoTotal = body.length; r.decoColors = new Set(deco.map(b => getComputedStyle(b).backgroundColor)).size;
-  }
-  return r;
-}
-const PROJECTS = {
-  g4u2: {
-    g: 4, s: 1, unit: 'الصف الرابع · الوحدة الثانية: العمل على النص', title: 'مشروع الوحدة: مقال عن مدينتي', page: 83,
-    apps: ['word', 'notes', 'photos', 'explorer', 'book'],
-    intro: 'شكّل فريقًا مع زملائك لكتابة <b>مقال يتمحور حول مدينتك</b>، وحدّد الأماكن التي يمكن أن يقصدها الزائر أو السائح. ومن الجميل أن يحتوي المقال على بعض <b>الصور</b> لتلك الأماكن. (ص ٨٣)',
-    steps: [
-      { t: '<b>ناقش وجمّع الأفكار:</b> تعاون مع زملائك، واكتب ملاحظات عن الأماكن المهمة في مدينتك في <b>المفكرة</b>.', show: '[data-app="notes"]',
-        hint: 'افتح «المفكرة» من سطح المكتب واكتب أسماء ثلاثة أماكن على الأقل وجملة عن كل مكان.',
-        checks: [['كتبت ملاحظات (١٠ كلمات على الأقل)', () => wordsOf(store.get('notes', '')) >= 10]] },
-      { t: '<b>أنشئ المقال:</b> افتح برنامج <b>مايكروسوفت وورد</b>، واختر عنوانًا مناسبًا للمقال وسِمْه بحيث يكون <b>مميزًا</b> عن باقي النص.', show: '[data-app="word"]',
-        hint: 'اكتب العنوان في السطر الأول، ثم حدّده واختر النمط «عنوان» من مجموعة الأنماط، أو كبّر حجم الخط واجعله غامقًا (B).', target: '#sTitle',
-        checks: [['فتحت برنامج وورد', () => LAB.seen['open:word']], ['كتبت عنوانًا للمقال', I => I.title && I.titleWords >= 2], ['العنوان مميّز (نمط عنوان أو خط أكبر/غامق)', I => I.titleOk]] },
-      { t: '<b>اكتب باقي المقال</b> مع التأكد من <b>تنسيق الفقرة</b> بشكل جيد. يمكنك تغيير إعدادات الخط أو إدراج <b>الرموز النقطية</b> لتمييز أجزاء من المقال.', target: '#gPara',
-        hint: 'اكتب فقرتين على الأقل عن أماكن مدينتك. اضغط داخل الفقرة ثم اختر «ضبط» ☰ أو «تباعد الأسطر». ولتمييز الأماكن اكتبها في قائمة بالتعداد النقطي ⁝☰.',
-        checks: [['كتبت فقرتين على الأقل (٢٥ كلمة فأكثر)', I => I.body && I.body.length >= 2 && I.words >= 25], ['نسّقت الفقرة (محاذاة أو تباعد أسطر)', I => I.align], ['غيّرت إعدادات الخط أو أدرجت تعدادًا نقطيًّا', I => I.fontChange || I.list, 1]] },
-      { t: '<b>طبّق الحدود</b> على كل فقرة <b>وظلّلها بألوان مختلفة</b> لتكون كل فقرة مختلفة عن الأخرى.', target: '#bBorder',
-        hint: 'اضغط داخل الفقرة، ثم زر «الحدود» ▦: اختر نوع الحدود، ثم لون التظليل. كرّر مع كل فقرة بلون مختلف.',
-        checks: [['كل فقرة لها حدود وتظليل', I => I.decoTotal >= 2 && I.deco >= I.decoTotal, 0, I => I.decoTotal ? ` (${AR(I.deco || 0)} من ${AR(I.decoTotal)})` : ''], ['ألوان التظليل مختلفة', I => I.deco >= 2 && I.decoColors >= Math.min(I.deco, 2)]] },
-      { t: '<b>أضف صورة</b> لأحد الأماكن في مدينتك (إدراج ← صور).', target: '#bPic', tab: 'insert', optional: 1,
-        hint: 'من تبويب «إدراج» اضغط «صور» واختر صورة المكان الذي تكتب عنه.',
-        checks: [['أدرجت صورة في المقال', I => I.pics >= 1, 1]] },
-      { t: '<b>احفظ الملف</b> باسم مناسب، ثم أبلغ معلمك.', target: '.wtabs .file',
-        hint: 'اضغط «ملف» ثم اكتب اسمًا مناسبًا مثل «مقال عن مدينتي» واضغط «حفظ». سيظهر الملف في «المستندات».',
-        checks: [['حفظت الملف باسم مناسب (غير «مستند1»)', () => WORD ? WORD.doc && !/^مستند\d*$/.test(WORD.doc.name) : store.get('docs', []).some(d => !/^مستند\d*$/.test(d.name))], ['آخر تعديلاتك محفوظة', () => !WORD || !WORD.dirty]] },
-    ],
-  },
-};
-
-/* ════════ محرّك المعمل ════════ */
-const LAB = window.LAB = {
-  g: 4, s: 1, P: null, seen: {}, front: null,
-  home() { $('#launcher').classList.remove('off'); renderLauncher(); },
-  start(id) {
-    const P = this.P = PROJECTS[id]; this.g = P.g; this.s = P.s; this.seen = store.get('seen.' + id, {});
-    Object.keys(wins).forEach(a => { wins[a].el.remove(); delete wins[a]; }); renderTasks();
-    buildDesktop(P.apps); $('#launcher').classList.add('off');
-    $('#pUnit').textContent = P.unit; $('#pTitle').textContent = P.title; $('#pIntro').innerHTML = P.intro;
-    const S = $('#steps'); S.innerHTML = '';
-    P.steps.forEach((st, i) => { const d = el('div', { class: 'step' }); d.innerHTML = `<div class="sh"><span class="sn">${AR(i + 1)}</span><div class="st">${st.t}${st.optional ? ' <small style="color:#b8860b">(إضافي ⭐)</small>' : ''}<ul class="checks">${st.checks.map(c => `<li class="${c[2] ? 'opt' : ''}">${c[0]}<span class="cx"></span></li>`).join('')}</ul><div class="sact"><button data-h>💡 تلميح</button>${st.target || st.show ? '<button data-s>👆 أرني</button>' : ''}</div><div class="hint">${st.hint}</div></div></div>`; $('[data-h]', d).onclick = () => $('.hint', d).classList.toggle('on'); const sb = $('[data-s]', d); if (sb) sb.onclick = () => showMe(st); S.appendChild(d); });
-    $('#panel').classList.remove('hide'); $('#panelTog').textContent = '◀';
-    this.done = {}; this.check(); toast('👋 ابدأ بالخطوة الأولى في لوحة المهام');
-  },
-  event(k) { if (!this.P) return; if (!this.seen[k]) { this.seen[k] = 1; store.set('seen.' + Object.keys(PROJECTS).find(x => PROJECTS[x] === this.P), this.seen); } this.check(); },
-  check() {
-    if (!this.P) return; clearTimeout(this._t); this._t = setTimeout(() => this._check(), 120);
-  },
-  _check() {
-    const I = docInfo(); let req = 0, ok = 0, cur = -1;
-    $$('#steps .step').forEach((d, i) => {
-      const st = this.P.steps[i]; let all = true;
-      $$('.checks li', d).forEach((li, j) => { const c = st.checks[j]; let v = false; try { v = !!c[1](I); } catch (e) {} li.classList.toggle('ok', v); const cx = $('.cx', li); cx.textContent = c[3] ? (() => { try { return c[3](I); } catch (e) { return ''; } })() : ''; if (!c[2]) { req++; if (v) ok++; else all = false; } });
-      const was = this.done[i]; this.done[i] = all; d.classList.toggle('done', all); if (all && !was && this._ready) { yay(); toast('🎉 أحسنت! أنجزت الخطوة ' + AR(i + 1)); }
-      if (!all && cur < 0) cur = i;
-    });
-    $$('#steps .step').forEach((d, i) => d.classList.toggle('cur', i === cur));
-    $('#pBar').style.width = (req ? ok / req * 100 : 0) + '%'; this.pct = req ? ok / req : 0; this._ready = true;
-  },
-};
-function showMe(st) {
-  if (st.tab && WORD) { const b = $(`.wtabs [data-t="${st.tab}"]`, WORD.body); b && b.click(); }
-  let t = st.target && WORD ? $(st.target, WORD.body) : null; if (!t && st.show) t = $(st.show);
-  if (!t && st.target) { toast('افتح برنامج وورد أولًا من سطح المكتب'); t = $('[data-app="word"]'); }
-  if (!t) return; if (WORD && WORD.el.contains(t)) { WORD.el.classList.remove('min'); focusWin('word'); }
-  t.classList.remove('pulse'); void t.offsetWidth; t.classList.add('pulse'); setTimeout(() => t.classList.remove('pulse'), 4200);
-}
-$('#panelTog').onclick = () => { const p = $('#panel'); p.classList.toggle('hide'); $('#panelTog').textContent = p.classList.contains('hide') ? '▶' : '◀'; };
-$('#btnBook').onclick = () => modal(`<h2>📖 صفحة الكتاب (ص ${AR(LAB.P.page)})</h2><img src="../grade4/pages/${LAB.P.page}.webp" style="width:100%;border-radius:8px" alt="صفحة الكتاب"><div style="text-align:left;margin-top:10px"><button class="sbtn" onclick="modal()">إغلاق</button></div>`);
-$('#btnFinish').onclick = () => {
-  LAB._check(); const I = docInfo(), P = LAB.P;
-  const req = P.steps.map((st, i) => LAB.done[i] || st.optional).every(Boolean);
-  const stars = 1 + (LAB.pct >= .99 ? 1 : 0) + (I.pics ? 1 : 0) + ((I.fontChange || I.list) ? 0 : 0);
-  if (!req) { const miss = P.steps.findIndex((st, i) => !LAB.done[i] && !st.optional); modal(`<h2>لم يكتمل المشروع بعد</h2><p>بقي عليك إنجاز <b>الخطوة ${AR(miss + 1)}</b>. اتبع العلامات في لوحة المهام، واضغط «💡 تلميح» إن احتجت مساعدة.</p><div style="text-align:left"><button class="pbtn" onclick="modal()">حسنًا</button></div>`); beep(300, .2, 'triangle'); return; }
-  yay(); const nm = store.get('uname', '');
-  const doc = store.get('docs', []).slice(-1)[0];
-  modal(`<div class="cert"><div class="stars">${'⭐'.repeat(stars)}${'☆'.repeat(3 - stars)}</div><h2>أحسنت! أنجزت المشروع</h2><p style="margin:4px 0">${P.title} — ${P.unit}</p>
-    <div class="fld" style="margin:10px auto"><label>اسم الطالب</label><input id="stuName" value="${nm}" placeholder="اكتب اسمك" oninput="localStorage.setItem('dglab.uname',JSON.stringify(this.value))"></div>
-    <ul>${P.steps.map((st, i) => `<li>${LAB.done[i] ? '✅' : '➖'} ${st.t.replace(/<[^>]+>/g, '').split(':')[0]}</li>`).join('')}</ul>
-    <p style="font-size:13px;color:#555">الملف المحفوظ: <b>${doc ? doc.name : '—'}</b> · التاريخ: ${new Date().toLocaleDateString('ar-SA-u-ca-gregory')}</p>
-    <p style="font-size:14px">📣 أبلغ معلمك: اعرض عليه هذه الشهادة والملف في «المستندات».</p></div>
-    <div style="display:flex;gap:8px;justify-content:center;margin-top:12px"><button class="pbtn" onclick="window.print()">🖨️ طباعة</button><button class="sbtn" onclick="modal()">متابعة</button><button class="sbtn" onclick="modal();LAB.home()">مشروع آخر</button></div>`);
-};
-
-/* ── شاشة الاختيار ── */
-let LG = 4, LS = 1;
-function renderLauncher() {
-  $('#lgrades').innerHTML = [4, 5, 6].map(g => `<button class="${g === LG ? 'on' : ''}" onclick="LG=${g};renderLauncher()">الصف ${GN[g]}</button>`).join('');
-  $('#lsem').innerHTML = [1, 2].map(s => `<button class="${s === LS ? 'on' : ''}" onclick="LS=${s};renderLauncher()">الفصل الدراسي ${s === 1 ? 'الأول' : 'الثاني'}</button>`).join('');
-  $('#lcards').innerHTML = PROJ[LG][LS].map(p => { const on = p[4] && PROJECTS[p[4]]; return `<div class="pc ${on ? '' : 'soon'}"><span class="bdg">${on ? 'متاح' : 'قريبًا'}</span><div class="pu">${p[0]}</div><h3>${p[1]}</h3><div class="pu">📖 مشروع الوحدة · ص ${AR(p[2])}</div><div class="tools">${p[3].map(t => `<span>${t}</span>`).join('')}</div><button ${on ? `onclick="LAB.start('${p[4]}')"` : 'disabled'}>${on ? '▶ ابدأ المشروع' : 'قيد الإعداد'}</button></div>`; }).join('');
-}
-renderLauncher();
-const q = location.hash.match(/p=(\w+)/); if (q && PROJECTS[q[1]]) LAB.start(q[1]);
-</script>
+<script src="js/core.js"></script>
+<script src="js/manifest.js"></script>
 </body>
 </html>
