@@ -114,9 +114,68 @@ function callF(n, args, si, ctx) {
     case 'COUNTIF': { need(2, 2); const g = E(args[0]); if (!g.rng) throw new FE('#VALUE!'); const f = crit(scalar(E(args[1]))); return rangeVals(g, ctx).filter(f).length; }
     case 'SUMIF': { need(2, 3); const g = E(args[0]); if (!g.rng) throw new FE('#VALUE!'); const f = crit(scalar(E(args[1]))), vals = rangeVals(g, ctx); const sg = args[2] ? E(args[2]) : g; const sv = rangeVals(sg, ctx); let s = 0; vals.forEach((x, i) => { if (f(x) && typeof sv[i] === 'number') s += sv[i]; }); return s; }
   }
+  return callF2(n, args, si, ctx, E, need);
+}
+/* ── دوال إضافية: التاريخ والنص والمنطق المتقدم والبحث ── */
+const EPOCH = Date.UTC(1899, 11, 30);
+const nowSerial = () => { const off = (LAB.settings && LAB.settings.s && LAB.settings.s.off) || 0, d = new Date(Date.now() + off); return (d.getTime() - d.getTimezoneOffset() * 60000 - EPOCH) / 864e5; };
+const dOf = n => new Date(EPOCH + Math.floor(n) * 864e5);
+const serialOfYMD = (y, m, d) => (Date.UTC(y, m - 1, d) - EPOCH) / 864e5;
+function dateParse(t) { const m = /^(\d{1,4})[\/\-.](\d{1,2})[\/\-.](\d{1,4})$/.exec(D(t).trim()); if (!m) return null; let y, mo = +m[2], d; if (m[1].length === 4) { y = +m[1]; d = +m[3]; } else if (m[3].length === 4) { d = +m[1]; y = +m[3]; } else return null; if (mo < 1 || mo > 12 || d < 1 || d > 31 || y < 1900 || y > 2200) return null; const dt = dOf(serialOfYMD(y, mo, d)); if (dt.getUTCMonth() !== mo - 1) return null; return serialOfYMD(y, mo, d); }
+function fmtDate(n, k) {
+  const d = dOf(n), pad = x => String(x).padStart(2, '0'), fr = n - Math.floor(n), mins = Math.round(fr * 1440), tm = pad(Math.floor(mins / 60) % 24) + ':' + pad(mins % 60);
+  if (k === 'time') return tm; const sh = d.getUTCDate() + '/' + (d.getUTCMonth() + 1) + '/' + d.getUTCFullYear();
+  if (k === 'datel') return d.toLocaleDateString('ar-SA-u-ca-gregory', { day: 'numeric', month: 'long', year: 'numeric', weekday: 'long', timeZone: 'UTC' });
+  if (k === 'datetime') return sh + ' ' + tm; return sh;
+}
+function callF2(n, args, si, ctx, E, need) {
+  const sv = i => scalar(E(args[i])), nv = i => num(sv(i)), tv = i => txt(sv(i));
+  const rg = i => { const g = E(args[i]); if (!g || !g.rng) throw new FE('#VALUE!'); return g; };
+  const grid = g => { const o = []; for (let r = g.rng.r1; r <= g.rng.r2; r++) { const row = []; for (let c = g.rng.c1; c <= g.rng.c2; c++) { const x = ctx.val(g.si, r, c); if (isErr(x)) throw new FE(x.err); row.push(x); } o.push(row); } return o; };
+  const eq = (a, b) => a !== null && b !== null && (typeof a === typeof b) && cmpv(a, b) === 0;
+  const rd = (x, d, mode) => { const f = Math.pow(10, d), y = Math.abs(x) * f; return Math.sign(x) * (mode > 0 ? Math.ceil(y - 1e-9) : Math.floor(y + 1e-9)) / f; };
+  switch (n) {
+    case 'TODAY': need(0, 0); return Math.floor(nowSerial());
+    case 'NOW': need(0, 0); return nowSerial();
+    case 'DATE': need(3, 3); return serialOfYMD(nv(0), nv(1), nv(2));
+    case 'DAY': need(1, 1); return dOf(nv(0)).getUTCDate();
+    case 'MONTH': need(1, 1); return dOf(nv(0)).getUTCMonth() + 1;
+    case 'YEAR': need(1, 1); return dOf(nv(0)).getUTCFullYear();
+    case 'HOUR': need(1, 1); { const f = nv(0); return Math.floor(((f - Math.floor(f)) * 24) + 1e-9); }
+    case 'MINUTE': need(1, 1); { const f = nv(0); return Math.round((f - Math.floor(f)) * 1440) % 60; }
+    case 'LEFT': need(1, 2); return tv(0).slice(0, args[1] ? Math.max(0, nv(1)) : 1);
+    case 'RIGHT': { need(1, 2); const t = tv(0), k = args[1] ? Math.max(0, nv(1)) : 1; return k ? t.slice(-k) : ''; }
+    case 'MID': { need(3, 3); const st = nv(1), k = nv(2); if (st < 1 || k < 0) throw new FE('#VALUE!'); return tv(0).substr(st - 1, k); }
+    case 'UPPER': need(1, 1); return tv(0).toUpperCase();
+    case 'LOWER': need(1, 1); return tv(0).toLowerCase();
+    case 'PROPER': need(1, 1); return tv(0).toLowerCase().replace(/(^|[^A-Za-z])([a-z])/g, (m, a, b) => a + b.toUpperCase());
+    case 'TRIM': need(1, 1); return tv(0).replace(/\s+/g, ' ').trim();
+    case 'SUBSTITUTE': { need(3, 4); const t = tv(0), a = tv(1), b = tv(2); if (!a) return t; if (!args[3]) return t.split(a).join(b); const k = nv(3); let i = -1, c = 0, pos = 0; while ((pos = t.indexOf(a, pos)) !== -1) { c++; if (c === k) { i = pos; break; } pos += a.length; } return i < 0 ? t : t.slice(0, i) + b + t.slice(i + a.length); }
+    case 'REPLACE': { need(4, 4); const t = tv(0), st = nv(1), k = nv(2); return t.slice(0, st - 1) + tv(3) + t.slice(st - 1 + k); }
+    case 'FIND': case 'SEARCH': { need(2, 3); let a = tv(0), t = tv(1); const st = args[2] ? nv(2) - 1 : 0; if (n === 'SEARCH') { a = a.toLowerCase(); t = t.toLowerCase(); } const i = t.indexOf(a, st); if (i < 0) throw new FE('#VALUE!'); return i + 1; }
+    case 'VALUE': { need(1, 1); const v = sv(0); if (typeof v === 'number') return v; const x = parseNum(txt(v)); if (x === null) throw new FE('#VALUE!'); return x; }
+    case 'TEXTJOIN': { const d = tv(0), ig = truthy(sv(1)); const parts = []; for (let i = 2; i < args.length; i++) { const v = E(args[i]); (v && v.rng ? rangeVals(v, ctx) : [v]).forEach(x => { const t = x === null ? '' : txt(x); if (!(ig && t === '')) parts.push(t); }); } return parts.join(d); }
+    case 'REPT': need(2, 2); return tv(0).repeat(Math.max(0, nv(1)));
+    case 'ROUNDUP': need(2, 2); return rd(nv(0), nv(1), 1);
+    case 'ROUNDDOWN': need(2, 2); return rd(nv(0), nv(1), 0);
+    case 'COUNTBLANK': { need(1, 1); const g = rg(0); return rangeVals(g, ctx).filter(x => x === null || x === '').length; }
+    case 'LARGE': case 'SMALL': { need(2, 2); const v = nums([args[0]], si, ctx).sort((a, b) => n === 'LARGE' ? b - a : a - b), k = nv(1); if (k < 1 || k > v.length) throw new FE('#NUM!'); return v[k - 1]; }
+    case 'RANK': { need(2, 3); const x = nv(0), v = nums([args[1]], si, ctx), asc = args[2] ? nv(2) !== 0 : false; if (!v.includes(x)) throw new FE('#N/A'); return 1 + v.filter(y => asc ? y < x : y > x).length; }
+    case 'IFS': { if (args.length < 2 || args.length % 2) throw new FE('#NAME?'); for (let i = 0; i < args.length; i += 2) if (truthy(sv(i))) return sv(i + 1); throw new FE('#N/A'); }
+    case 'XOR': { let k = 0; args.forEach((a, i) => { if (truthy(sv(i))) k++; }); return k % 2 === 1; }
+    case 'ISNUMBER': need(1, 1); return typeof sv(0) === 'number';
+    case 'ISBLANK': need(1, 1); return sv(0) === null;
+    case 'ISTEXT': need(1, 1); return typeof sv(0) === 'string' && sv(0) !== '';
+    case 'AVERAGEIF': { need(2, 3); const g = rg(0), f = crit(sv(1)), vals = rangeVals(g, ctx), av = rangeVals(args[2] ? rg(2) : g, ctx); let s = 0, k = 0; vals.forEach((x, i) => { if (f(x) && typeof av[i] === 'number') { s += av[i]; k++; } }); if (!k) throw new FE('#DIV/0!'); return s / k; }
+    case 'COUNTIFS': case 'SUMIFS': case 'AVERAGEIFS': { const sum = n !== 'COUNTIFS'; const st = sum ? 1 : 0; if (args.length < st + 2 || (args.length - st) % 2) throw new FE('#NAME?'); const sg = sum ? rangeVals(rg(0), ctx) : null; const cs = []; for (let i = st; i < args.length; i += 2) cs.push([rangeVals(rg(i), ctx), crit(sv(i + 1))]); const len = cs[0][0].length; let s = 0, k = 0; for (let i = 0; i < len; i++) if (cs.every(([v, f]) => v.length === len && f(v[i]))) { k++; if (sum && typeof sg[i] === 'number') s += sg[i]; } if (n === 'COUNTIFS') return k; if (n === 'SUMIFS') return s; if (!k) throw new FE('#DIV/0!'); return s / k; }
+    case 'VLOOKUP': case 'HLOOKUP': { need(3, 4); const v = sv(0), t = grid(rg(1)), ci = nv(2), exact = args[3] ? !truthy(sv(3)) : false; const vert = n === 'VLOOKUP'; const keys = vert ? t.map(r => r[0]) : t[0]; if (ci < 1 || ci > (vert ? t[0].length : t.length)) throw new FE('#REF!'); let k = -1; if (exact) k = keys.findIndex(x => eq(x, v)); else { for (let i = 0; i < keys.length; i++) { if (keys[i] !== null && typeof keys[i] === typeof v && cmpv(keys[i], v) <= 0) k = i; else if (keys[i] !== null && typeof keys[i] === typeof v) break; } } if (k < 0) throw new FE('#N/A'); const out = vert ? t[k][ci - 1] : t[ci - 1][k]; return out === undefined ? null : out; }
+    case 'XLOOKUP': { need(3, 4); const v = sv(0), a = rangeVals(rg(1), ctx), b = rangeVals(rg(2), ctx); const k = a.findIndex(x => eq(x, v)); if (k < 0) { if (args[3]) return sv(3); throw new FE('#N/A'); } return b[k] === undefined ? null : b[k]; }
+    case 'MATCH': { need(2, 3); const v = sv(0), a = rangeVals(rg(1), ctx), t = args[2] ? nv(2) : 1; if (t === 0) { const k = a.findIndex(x => eq(x, v)); if (k < 0) throw new FE('#N/A'); return k + 1; } let k = -1; for (let i = 0; i < a.length; i++) { if (a[i] !== null && typeof a[i] === typeof v && (t > 0 ? cmpv(a[i], v) <= 0 : cmpv(a[i], v) >= 0)) k = i; else if (a[i] !== null && typeof a[i] === typeof v) break; } if (k < 0) throw new FE('#N/A'); return k + 1; }
+    case 'INDEX': { need(2, 3); const t = grid(rg(0)), r = nv(1), c = args[2] ? nv(2) : (t[0].length === 1 ? 1 : 0); const one = t.length === 1 && !args[2]; const rr = one ? 1 : r, cc = one ? r : (c || 1); if (rr < 1 || rr > t.length || cc < 1 || cc > t[0].length) throw new FE('#REF!'); const out = t[rr - 1][cc - 1]; return out === undefined ? null : out; }
+  }
   throw new FE('#NAME?');
 }
-const FN_NAMES = ['SUM', 'AVERAGE', 'MAX', 'MIN', 'COUNT', 'COUNTA', 'PRODUCT', 'MEDIAN', 'ROUND', 'ABS', 'INT', 'SQRT', 'POWER', 'MOD', 'IF', 'IFERROR', 'AND', 'OR', 'NOT', 'CONCAT', 'CONCATENATE', 'LEN', 'COUNTIF', 'SUMIF'];
+const FN_NAMES = ['SUM', 'AVERAGE', 'MAX', 'MIN', 'COUNT', 'COUNTA', 'PRODUCT', 'MEDIAN', 'ROUND', 'ABS', 'INT', 'SQRT', 'POWER', 'MOD', 'IF', 'IFERROR', 'AND', 'OR', 'NOT', 'CONCAT', 'CONCATENATE', 'LEN', 'COUNTIF', 'SUMIF', 'TODAY', 'NOW', 'DATE', 'DAY', 'MONTH', 'YEAR', 'LEFT', 'RIGHT', 'MID', 'UPPER', 'LOWER', 'TRIM', 'SUBSTITUTE', 'FIND', 'IFS', 'AVERAGEIF', 'COUNTIFS', 'SUMIFS', 'VLOOKUP', 'XLOOKUP', 'MATCH', 'INDEX'];
 
 /* ════════ تعديل المراجع (نسخ/تعبئة/إدراج/حذف) ════════ */
 const REFRE = /(^|[^A-Za-z0-9_.$#])(\$?)([A-Za-z]{1,3})(\$?)(\d+)(?::(\$?)([A-Za-z]{1,3})(\$?)(\d+))?(?![A-Za-z0-9_(])/g;
@@ -144,12 +203,13 @@ const normF = f => mapNonStr(f, p => p.toUpperCase());
 
 /* ════════ حالة المصنف ════════ */
 let S = null, W0 = null;
-const newSheet = name => ({ name, cells: {}, colW: {}, merges: [], charts: [], hidden: {}, nr: 30, nc: 12 });
+const newSheet = name => ({ name, cells: {}, colW: {}, merges: [], charts: [], hidden: {}, nr: 30, nc: 12, cf: [], spark: [], dv: [], objs: [], prot: false });
+const fixSheet = sh => { sh.nr = sh.nr || 30; sh.nc = sh.nc || 12; sh.hidden = sh.hidden || {}; sh.charts = sh.charts || []; sh.merges = sh.merges || []; sh.colW = sh.colW || {}; sh.cf = sh.cf || []; sh.spark = sh.spark || []; sh.dv = sh.dv || []; sh.objs = sh.objs || []; sh.prot = !!sh.prot; return sh; };
 function ensure() {
   if (S && S.tok === LAB.seen) return S;
   const d = LAB.P ? LAB.st('sheet_draft', null) : null;
   S = { tok: LAB.seen, sheets: d && d.sheets ? d.sheets : [newSheet('ورقة1')], cur: d && d.cur || 0, doc: d && d.doc || null, dirty: !!(d && d.dirty), cache: {}, stack: new Set(), undo: [], redo: [], chartId: 1 };
-  S.sheets.forEach(sh => { sh.nr = sh.nr || 30; sh.nc = sh.nc || 12; sh.hidden = sh.hidden || {}; sh.charts = sh.charts || []; sh.merges = sh.merges || []; sh.colW = sh.colW || {}; });
+  S.sheets.forEach(fixSheet);
   return S;
 }
 const SH = () => ensure().sheets[S.cur];
@@ -167,6 +227,7 @@ function val(si, r, c) {
 const rawOf = (sh, r, c) => { const x = sh.cells[addr(r, c)]; return x && x.v != null ? String(x.v) : ''; };
 function fmtNum(n, cell) {
   const nf = cell && cell.nf || 'gen', d = cell && cell.dec;
+  if (nf === 'date' || nf === 'datel' || nf === 'time' || nf === 'datetime') return fmtDate(n, nf);
   if (nf === 'num') return n.toLocaleString('en-US', { minimumFractionDigits: d != null ? d : 2, maximumFractionDigits: d != null ? d : 2 });
   if (nf === 'cur') return n.toLocaleString('en-US', { minimumFractionDigits: d != null ? d : 2, maximumFractionDigits: d != null ? d : 2 }) + ' ر.س';
   if (nf === 'pct') return (n * 100).toFixed(d != null ? d : 0) + '%';
@@ -181,20 +242,60 @@ function setRaw(sh, r, c, raw) {
   raw = String(raw);
   if (raw === '') { const x = sh.cells[addr(r, c)]; if (x) { x.v = ''; if (!Object.keys(x).some(k => k !== 'v')) delete sh.cells[addr(r, c)]; } return; }
   const x = getCell(sh, r, c, true);
-  if (raw[0] === '=' && raw.length > 1) raw = normF(D(raw).replace(/،/g, ',')); else { const t = raw.trim(); if (/^-?[\d٠-٩.٫,]+%$/.test(t)) { const n = parseNum(t.slice(0, -1)); if (n !== null) { raw = String(n / 100); if (!x.nf) { x.nf = 'pct'; } } } else if (parseNum(t) !== null) raw = D(t).trim().replace(/,/g, ''); }
+  if (raw[0] === '=' && raw.length > 1) raw = normF(D(raw).replace(/،/g, ',')); else { const t = raw.trim(); if (/^-?[\d٠-٩.٫,]+%$/.test(t)) { const n = parseNum(t.slice(0, -1)); if (n !== null) { raw = String(n / 100); if (!x.nf) { x.nf = 'pct'; } } } else if (parseNum(t) !== null) raw = D(t).trim().replace(/,/g, ''); else if (dateParse(t) !== null) { raw = String(dateParse(t)); if (!x.nf) x.nf = 'date'; } }
   x.v = raw; if (sh.nr < r + 1) sh.nr = r + 1; if (sh.nc < c + 1) sh.nc = c + 1;
 }
 const mergeAt = (sh, r, c) => sh.merges.find(m => r >= m[0] && r <= m[2] && c >= m[1] && c <= m[3]);
 function usedRange(sh) { let r2 = -1, c2 = -1; Object.keys(sh.cells).forEach(a => { const x = sh.cells[a]; if (x.v === '' && !x.bg && !x.bd) return; const p = parseAddr(a); r2 = Math.max(r2, p.r); c2 = Math.max(c2, p.c); }); return { r2, c2 }; }
 
+/* ════════ التنسيق الشرطي والمخططات المصغرة والتحقق من الصحة ════════ */
+const inR = (g, r, c) => r >= g.r1 && r <= g.r2 && c >= g.c1 && c <= g.c2;
+let CFS = {};
+function cfStat(sh, si, ru) { const k = ru.id; if (CFS[k]) return CFS[k]; const vals = []; for (let r = ru.rng.r1; r <= ru.rng.r2; r++) for (let c = ru.rng.c1; c <= ru.rng.c2; c++) { const v = val(si, r, c); if (typeof v === 'number') vals.push(v); } const sorted = vals.slice().sort((a, b) => a - b); const cnt = {}; for (let r = ru.rng.r1; r <= ru.rng.r2; r++) for (let c = ru.rng.c1; c <= ru.rng.c2; c++) { const v = val(si, r, c); if (v !== null && !isErr(v)) { const q = String(v).toLowerCase(); cnt[q] = (cnt[q] || 0) + 1; } } return CFS[k] = { min: sorted[0], max: sorted[sorted.length - 1], sorted, cnt }; }
+const CFC = { red: ['#ffc7ce', '#9c0006'], yellow: ['#ffeb9c', '#9c5700'], green: ['#c6efce', '#006100'], blue: ['#bdd7ee', '#1f4e79'], none: ['', ''] };
+function cfFor(sh, si, r, c, v) {
+  const out = {}; if (!sh.cf || !sh.cf.length || v === null || isErr(v)) return out;
+  sh.cf.forEach(ru => {
+    if (!inR(ru.rng, r, c)) return; const a = ru.v === '' || ru.v == null ? null : parseNum(String(ru.v)), b = ru.v2 === '' || ru.v2 == null ? null : parseNum(String(ru.v2)), isN = typeof v === 'number', st = CFC[ru.col || 'red'] || CFC.red;
+    let hit = false;
+    if (ru.kind === 'gt') hit = isN && a !== null && v > a; else if (ru.kind === 'lt') hit = isN && a !== null && v < a; else if (ru.kind === 'eq') hit = a !== null && isN ? v === a : String(v).toLowerCase() === String(ru.v).toLowerCase();
+    else if (ru.kind === 'between') hit = isN && a !== null && b !== null && v >= Math.min(a, b) && v <= Math.max(a, b);
+    else if (ru.kind === 'text') hit = String(disp(v, null)).toLowerCase().includes(String(ru.v).toLowerCase()) && String(ru.v) !== '';
+    else if (ru.kind === 'dup') hit = cfStat(sh, si, ru).cnt[String(v).toLowerCase()] > 1;
+    else if (ru.kind === 'top' || ru.kind === 'bottom') { const t = cfStat(sh, si, ru).sorted, n = Math.max(1, a || 10); hit = isN && (ru.kind === 'top' ? v >= t[Math.max(0, t.length - n)] : v <= t[Math.min(t.length - 1, n - 1)]); }
+    else if (ru.kind === 'bars' && isN) { const t = cfStat(sh, si, ru), pct = t.max === t.min ? 100 : Math.max(6, (v - Math.min(0, t.min)) / (t.max - Math.min(0, t.min)) * 100); out.bar = { pct: Math.round(pct), col: ru.hex || '#63be7b' }; }
+    else if (ru.kind === 'scale' && isN) { const t = cfStat(sh, si, ru), f = t.max === t.min ? .5 : (v - t.min) / (t.max - t.min); const lo = [248, 105, 107], mid = [255, 235, 132], hi = [99, 190, 123]; const m = (x, y, k) => Math.round(x + (y - x) * k); const k2 = f < .5 ? [lo, mid, f * 2] : [mid, hi, (f - .5) * 2]; out.bg = `rgb(${m(k2[0][0], k2[1][0], k2[2])},${m(k2[0][1], k2[1][1], k2[2])},${m(k2[0][2], k2[1][2], k2[2])})`; }
+    else if (ru.kind === 'icons' && isN) { const t = cfStat(sh, si, ru), f = t.max === t.min ? .5 : (v - t.min) / (t.max - t.min); out.icon = f >= 2 / 3 ? ['▲', '#00a651'] : f >= 1 / 3 ? ['▬', '#e6a100'] : ['▼', '#d4202a']; }
+    if (hit) { if (st[0]) out.bg = st[0]; if (st[1]) out.color = st[1]; if (ru.bold) out.b = 1; }
+  });
+  return out;
+}
+function sparkVals(sp, si) { const g = sp.rng, o = []; for (let r = g.r1; r <= g.r2; r++) for (let c = g.c1; c <= g.c2; c++) { const v = val(si, r, c); o.push(typeof v === 'number' ? v : 0); } return o; }
+function sparkSVG(sp, si) {
+  const v = sparkVals(sp, si), n = v.length, w = 100, h = 22; if (!n) return ''; const mn = Math.min(...v, sp.kind === 'col' ? 0 : Infinity), mx = Math.max(...v), rg = mx - mn || 1, col = sp.col || '#4472c4';
+  if (sp.kind === 'col') { const bw = w / n; return `<svg viewBox="0 0 ${w} ${h}" preserveAspectRatio="none" style="width:100%;height:20px;display:block" data-spark="col">${v.map((x, i) => { const bh = Math.max(1, (x - mn) / rg * (h - 2)); return `<rect x="${(n - 1 - i) * bw + 1}" y="${h - bh}" width="${Math.max(1, bw - 2)}" height="${bh}" fill="${col}"/>`; }).join('')}</svg>`; }
+  const pts = v.map((x, i) => [n === 1 ? w / 2 : w - 4 - i * (w - 8) / (n - 1), h - 3 - (x - mn) / rg * (h - 6)]); const hi = v.indexOf(mx);
+  return `<svg viewBox="0 0 ${w} ${h}" preserveAspectRatio="none" style="width:100%;height:20px;display:block" data-spark="line"><polyline points="${pts.map(p => p.map(z => +z.toFixed(1)).join(',')).join(' ')}" fill="none" stroke="${col}" stroke-width="1.8" vector-effect="non-scaling-stroke"/><circle cx="${pts[hi][0]}" cy="${pts[hi][1]}" r="2.4" fill="#d4202a"/></svg>`;
+}
+function dvAt(sh, r, c, kind) { return (sh.dv || []).find(d => inR(d.rng, r, c) && (!kind || d.kind === kind)); }
+function dvCheck(sh, r, c, raw) { // يعيد نص الخطأ أو ''
+  const d = dvAt(sh, r, c); if (!d || raw === '' || raw[0] === '=') return ''; const t = D(raw).trim(), n = parseNum(t);
+  if (d.kind === 'list') { const ok = d.items.some(x => String(x).toLowerCase() === t.toLowerCase()); return ok ? '' : d.msg || 'القيمة ليست في القائمة. اختر قيمة من القائمة المنسدلة.'; }
+  if (d.kind === 'whole' || d.kind === 'decimal') { if (n === null || (d.kind === 'whole' && !Number.isInteger(n))) return d.msg || 'اكتب ' + (d.kind === 'whole' ? 'عددًا صحيحًا' : 'رقمًا') + ' بين ' + d.a + ' و ' + d.b; return n >= Math.min(d.a, d.b) && n <= Math.max(d.a, d.b) ? '' : d.msg || 'القيمة خارج النطاق المسموح (' + d.a + ' إلى ' + d.b + ')'; }
+  if (d.kind === 'len') return t.length <= d.b ? '' : d.msg || 'عدد الأحرف يجب ألّا يزيد على ' + d.b;
+  if (d.kind === 'date') { const x = dateParse(t); return x !== null && x >= d.a && x <= d.b ? '' : d.msg || 'اكتب تاريخًا ضمن الفترة المسموحة'; }
+  return '';
+}
+
 /* ════════ مخططات ════════ */
 const CH_COL = ['#4472c4', '#ed7d31', '#a5a5a5', '#ffc000', '#5b9bd5', '#70ad47', '#9e480e', '#7030a0'];
-function chartData(si, g) {
+function chartData(si, g, ch) {
   const sh = S.sheets[si], isNum = v => typeof v === 'number', get = (r, c) => val(si, r, c);
   const rows = g.r2 - g.r1 + 1, cols = g.c2 - g.c1 + 1;
   const bodyFirst = []; for (let r = g.r1 + 1; r <= g.r2; r++) { const v = get(r, g.c1); if (v !== null) bodyFirst.push(v); }
-  let labelCol = cols >= 2 && bodyFirst.length > 0 && bodyFirst.every(v => !isNum(v) && !isErr(v));
   const tl = get(g.r1, g.c1); let header;
+  const yrCol = cols >= 3 && typeof tl === 'string' && bodyFirst.length >= 2 && bodyFirst.every((v, i) => isNum(v) && Number.isInteger(v) && v >= 1900 && v <= 2100 && (i === 0 || v > bodyFirst[i - 1]));
+  let labelCol = cols >= 2 && bodyFirst.length > 0 && (bodyFirst.every(v => !isNum(v) && !isErr(v)) || yrCol);
   const firstRowVals = []; for (let c = g.c1 + (labelCol ? 1 : 0); c <= g.c2; c++) firstRowVals.push(get(g.r1, c));
   const yl = v => isNum(v) && Number.isInteger(v) && v >= 1900 && v <= 2100;
   if (labelCol && (tl === null || !isNum(tl))) header = rows >= 2 && (tl === null || firstRowVals.some(v => v !== null && !isNum(v)) || (firstRowVals.length > 0 && firstRowVals.every(yl))); else header = firstRowVals.some(v => v !== null && !isNum(v) && !isErr(v));
@@ -202,29 +303,58 @@ function chartData(si, g) {
   const r0 = g.r1 + (header ? 1 : 0), c0 = g.c1 + (labelCol ? 1 : 0), cats = [], series = [];
   for (let r = r0; r <= g.r2; r++) { const v = labelCol ? get(r, g.c1) : null; cats.push(v === null ? String(r - r0 + 1) : disp(v, sh.cells[addr(r, g.c1)])); }
   for (let c = c0; c <= g.c2; c++) { const nm = header ? get(g.r1, c) : null; const vals = []; for (let r = r0; r <= g.r2; r++) { const v = get(r, c); vals.push(isNum(v) ? v : 0); } series.push({ name: nm === null ? 'سلسلة ' + (c - c0 + 1) : disp(nm, sh.cells[addr(g.r1, c)]), vals }); }
+  if (ch && ch.sw && series.length) { const ns2 = cats.map((c, i) => ({ name: c, vals: series.map(x => x.vals[i]) })); return { cats: series.map(x => x.name), series: ns2, header, labelCol }; }
   return { cats, series, header, labelCol };
 }
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 function niceMax(m) { if (m <= 0) return 1; const p = Math.pow(10, Math.floor(Math.log10(m))); const f = m / p; return (f <= 1 ? 1 : f <= 2 ? 2 : f <= 5 ? 5 : 10) * p; }
+const CH_PAL = [CH_COL, ['#264478', '#9e480e', '#636363', '#997300', '#255e91', '#43682b', '#698ed0', '#f1975a'], ['#ff6b6b', '#ffa94d', '#ffd43b', '#69db7c', '#4dabf7', '#9775fa', '#f783ac', '#868e96'], ['#1b5e20', '#43a047', '#81c784', '#00796b', '#4db6ac', '#9ccc65', '#2e7d32', '#a5d6a7']];
+const CH_TYPES = { bar: 'أعمدة', barh: 'أشرطة', line: 'خطي', pie: 'دائري', area: 'مساحي', combo: 'مركّب' };
+const numTxt = v => String(+(+v).toPrecision(6));
 function chartSVG(ch, si) {
-  const w = ch.w, h = ch.h, d = chartData(si, ch.rng), n = d.cats.length, ns = d.series.length;
-  const T = `<text x="${w / 2}" y="20" text-anchor="middle" font-size="15" font-weight="700" fill="#333">${esc(ch.title || 'عنوان المخطط')}</text>`;
-  if (!n || !ns) return `<svg viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" style="direction:ltr">${T}<text x="${w / 2}" y="${h / 2}" text-anchor="middle" fill="#888" font-size="13">لا توجد بيانات رقمية</text></svg>`;
-  const lg = (items) => { let y = h - 12, x = w - 12, o = ''; items.forEach(([nm, col]) => { const tw = nm.length * 6.5 + 26; x -= tw; o += `<rect x="${x + tw - 12}" y="${y - 9}" width="10" height="10" fill="${col}"/><text x="${x + tw - 16}" y="${y}" text-anchor="end" font-size="11" fill="#444">${esc(nm)}</text>`; x -= 4; }); return o; };
-  if (ch.type === 'pie') {
-    const s = d.series[0], tot = s.vals.reduce((a, b) => a + Math.max(0, b), 0) || 1, cx = w / 2 - 40, cy = h / 2 + 8, R = Math.min(w / 2 - 70, h / 2 - 40); let a0 = -Math.PI / 2, o = '';
-    s.vals.forEach((v, i) => { const fr = Math.max(0, v) / tot; if (fr <= 0) return; const a1 = a0 + fr * 2 * Math.PI, col = CH_COL[i % 8]; if (fr > .9999) o += `<circle cx="${cx}" cy="${cy}" r="${R}" fill="${col}"/>`; else o += `<path d="M${cx} ${cy}L${cx + R * Math.cos(a0)} ${cy + R * Math.sin(a0)}A${R} ${R} 0 ${fr > .5 ? 1 : 0} 1 ${cx + R * Math.cos(a1)} ${cy + R * Math.sin(a1)}Z" fill="${col}" stroke="#fff" stroke-width="1.5"/>`; const am = (a0 + a1) / 2; if (fr > .04) o += `<text x="${cx + R * .65 * Math.cos(am)}" y="${cy + R * .65 * Math.sin(am) + 4}" text-anchor="middle" font-size="11" fill="#fff" font-weight="700">${Math.round(fr * 100)}%</text>`; a0 = a1; });
-    const leg = d.cats.map((c, i) => `<rect x="${w - 22}" y="${40 + i * 18}" width="10" height="10" fill="${CH_COL[i % 8]}"/><text x="${w - 27}" y="${49 + i * 18}" text-anchor="end" font-size="11" fill="#444">${esc(c)}</text>`).join('');
-    return `<svg viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" style="direction:ltr">${T}${o}${leg}</svg>`;
+  const w = ch.w, h = ch.h, d = chartData(si, ch.rng, ch), n = d.cats.length, ns = d.series.length, pal = CH_PAL[ch.style || 0] || CH_COL;
+  const showT = ch.tt !== false, T = showT ? `<text x="${w / 2}" y="20" text-anchor="middle" font-size="15" font-weight="700" fill="${ch.tc || '#333'}" data-el="title">${esc(ch.title || 'عنوان المخطط')}</text>` : '';
+  const svgO = b => `<svg viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" style="direction:ltr">${ch.bg ? `<rect width="${w}" height="${h}" fill="${ch.bg}"/>` : ''}${b}</svg>`;
+  if (!n || !ns) return svgO(`${T}<text x="${w / 2}" y="${h / 2}" text-anchor="middle" fill="#888" font-size="13">لا توجد بيانات رقمية</text>`);
+  const pie = ch.type === 'pie', lp = ch.legend || (pie ? 'r' : 'b'), items = pie ? d.cats.map((c, i) => [c, pal[i % 8]]) : d.series.map((s, k) => [s.name, pal[k % 8]]);
+  let L = 14, Rr = 46, Tp = showT ? 34 : 14, Bt = 28; if (pie) { Rr = 14; Bt = 14; }
+  if (!pie && ch.axX) Bt += 18; if (!pie && ch.axY) Rr += 18;
+  const LW = 96; if (lp === 'b') Bt += 22; else if (lp === 't') Tp += 22; else if (lp === 'r') Rr += LW; else if (lp === 'l') L += LW;
+  const pw = w - L - Rr, ph = h - Tp - Bt; let o = '', lg = '';
+  if (lp !== 'n') {
+    if (lp === 'b' || lp === 't') { let y = lp === 'b' ? h - 10 : (showT ? 42 : 22), x = w - 12; items.forEach(([nm, col]) => { const tw = Math.min(nm.length, 14) * 6.5 + 26; x -= tw; lg += `<rect x="${x + tw - 12}" y="${y - 9}" width="10" height="10" fill="${col}"/><text x="${x + tw - 16}" y="${y}" text-anchor="end" font-size="11" fill="#444">${esc(nm.length > 14 ? nm.slice(0, 13) + '…' : nm)}</text>`; x -= 4; }); }
+    else { const x0 = lp === 'r' ? w - 10 : L - 6 - 0 + 0 + 0; const xr = lp === 'r' ? w - 10 : LW + 4; items.slice(0, 12).forEach(([nm, col], i) => { const y = Tp + 14 + i * 18; lg += `<rect x="${xr - 10}" y="${y - 9}" width="10" height="10" fill="${col}"/><text x="${xr - 15}" y="${y}" text-anchor="end" font-size="11" fill="#444">${esc(nm.length > 11 ? nm.slice(0, 10) + '…' : nm)}</text>`; }); }
+    lg = `<g data-el="legend">${lg}</g>`;
   }
-  const L = 14, Rr = 46, Tp = 34, Bt = 54, pw = w - L - Rr, ph = h - Tp - Bt; const mx = niceMax(Math.max(...d.series.flatMap(s => s.vals), 0)); let o = '';
-  for (let i = 0; i <= 4; i++) { const y = Tp + ph - ph * i / 4, v = mx * i / 4; o += `<line x1="${L}" x2="${L + pw}" y1="${y}" y2="${y}" stroke="#ddd"/><text x="${L + pw + 6}" y="${y + 4}" font-size="10" fill="#555">${+v.toPrecision(3)}</text>`; }
-  const px = i => L + pw - (i + .5) * pw / n; // الاتجاه من اليمين لليسار
-  d.cats.forEach((c, i) => { o += `<text x="${px(i)}" y="${Tp + ph + 15}" text-anchor="middle" font-size="10" fill="#444">${esc(c.length > 11 ? c.slice(0, 10) + '…' : c)}</text>`; });
-  if (ch.type === 'bar') { const gw = pw / n * .7, bw = gw / ns; d.series.forEach((s, k) => s.vals.forEach((v, i) => { const bh = ph * Math.max(0, v) / mx, x = px(i) + gw / 2 - (k + 1) * bw; o += `<rect x="${x}" y="${Tp + ph - bh}" width="${bw - 1}" height="${bh}" fill="${CH_COL[k % 8]}"/>`; })); }
-  else d.series.forEach((s, k) => { const pts = s.vals.map((v, i) => [px(i), Tp + ph - ph * Math.max(0, v) / mx]); o += `<polyline points="${pts.map(p => p.join(',')).join(' ')}" fill="none" stroke="${CH_COL[k % 8]}" stroke-width="2.5"/>` + pts.map(p => `<circle cx="${p[0]}" cy="${p[1]}" r="3.5" fill="${CH_COL[k % 8]}"/>`).join(''); });
+  if (pie) {
+    const s = d.series[0], tot = s.vals.reduce((a, b) => a + Math.max(0, b), 0) || 1, cx = L + pw / 2, cy = Tp + ph / 2, R = Math.max(20, Math.min(pw / 2, ph / 2) - 6); let a0 = -Math.PI / 2;
+    s.vals.forEach((v, i) => { const fr = Math.max(0, v) / tot; if (fr <= 0) return; const a1 = a0 + fr * 2 * Math.PI, col = pal[i % 8]; if (fr > .9999) o += `<circle cx="${cx}" cy="${cy}" r="${R}" fill="${col}"/>`; else o += `<path d="M${cx} ${cy}L${cx + R * Math.cos(a0)} ${cy + R * Math.sin(a0)}A${R} ${R} 0 ${fr > .5 ? 1 : 0} 1 ${cx + R * Math.cos(a1)} ${cy + R * Math.sin(a1)}Z" fill="${col}" stroke="#fff" stroke-width="1.5"/>`; if (ch.dl) { const am = (a0 + a1) / 2; o += `<text x="${cx + R * .62 * Math.cos(am)}" y="${cy + R * .62 * Math.sin(am) + 4}" text-anchor="middle" font-size="11" font-weight="700" fill="#fff" data-el="dl">${Math.round(fr * 100)}%</text>`; } a0 = a1; });
+    return svgO(T + o + lg);
+  }
+  const hz = ch.type === 'barh', mx = niceMax(Math.max(...d.series.flatMap(s => s.vals), 0)), grid = ch.grid !== false;
+  if (hz) {
+    for (let i = 0; i <= 4; i++) { const x = L + pw - pw * i / 4, v = mx * i / 4; if (grid) o += `<line x1="${x}" x2="${x}" y1="${Tp}" y2="${Tp + ph}" stroke="#ddd"/>`; o += `<text x="${x}" y="${Tp + ph + 14}" text-anchor="middle" font-size="10" fill="#555">${numTxt(v)}</text>`; }
+    const py = i => Tp + (i + .5) * ph / n; d.cats.forEach((c, i) => { o += `<text x="${L + pw + 6}" y="${py(i) + 4}" font-size="10" fill="#444">${esc(c.length > 9 ? c.slice(0, 8) + '…' : c)}</text>`; });
+    const gh = ph / n * .7, bh = gh / ns; d.series.forEach((sr, k) => sr.vals.forEach((v, i) => { const bw = pw * Math.max(0, v) / mx, y = py(i) - gh / 2 + k * bh; o += `<rect x="${L + pw - bw}" y="${y}" width="${bw}" height="${bh - 1}" fill="${pal[k % 8]}"/>`; if (ch.dl) o += `<text x="${L + pw - bw - 3}" y="${y + bh / 2 + 3}" text-anchor="end" font-size="10" fill="#333" data-el="dl">${numTxt(v)}</text>`; }));
+    o += `<line x1="${L + pw}" x2="${L + pw}" y1="${Tp}" y2="${Tp + ph}" stroke="#888"/>`;
+    if (ch.axX) o += `<text x="${L + pw / 2}" y="${Tp + ph + 30}" text-anchor="middle" font-size="12" fill="#444" data-el="axX">${esc(ch.axX)}</text>`;
+    if (ch.axY) o += `<text transform="translate(${w - (lp === 'r' ? LW + 14 : 12)},${Tp + ph / 2}) rotate(-90)" text-anchor="middle" font-size="12" fill="#444" data-el="axY">${esc(ch.axY)}</text>`;
+    return svgO(T + o + lg);
+  }
+  for (let i = 0; i <= 4; i++) { const y = Tp + ph - ph * i / 4, v = mx * i / 4; if (grid) o += `<line x1="${L}" x2="${L + pw}" y1="${y}" y2="${y}" stroke="#ddd"/>`; o += `<text x="${L + pw + 6}" y="${y + 4}" font-size="10" fill="#555">${numTxt(v)}</text>`; }
+  const px = i => L + pw - (i + .5) * pw / n;
+  d.cats.forEach((c, i) => { o += `<text x="${px(i)}" y="${Tp + ph + 14}" text-anchor="middle" font-size="10" fill="#444">${esc(c.length > 11 ? c.slice(0, 10) + '…' : c)}</text>`; });
+  const barSeries = ch.type === 'bar' ? d.series : ch.type === 'combo' && ns > 1 ? d.series.slice(0, ns - 1) : [], lineSeries = ch.type === 'line' || ch.type === 'area' ? d.series : ch.type === 'combo' ? (ns > 1 ? [d.series[ns - 1]] : d.series) : [];
+  if (ch.type === 'combo' && ns === 1) { /* سلسلة واحدة: أعمدة */ }
+  const nb = barSeries.length || 1, gw = pw / n * .7, bw = gw / nb;
+  barSeries.forEach((sr, k) => sr.vals.forEach((v, i) => { const bh = ph * Math.max(0, v) / mx, x = px(i) + gw / 2 - (k + 1) * bw; o += `<rect x="${x}" y="${Tp + ph - bh}" width="${bw - 1}" height="${bh}" fill="${pal[k % 8]}"/>`; if (ch.dl) o += `<text x="${x + bw / 2}" y="${Tp + ph - bh - 3}" text-anchor="middle" font-size="10" fill="#333" data-el="dl">${numTxt(v)}</text>`; }));
+  lineSeries.forEach(sr => { const k = d.series.indexOf(sr), col = pal[k % 8], pts = sr.vals.map((v, i) => [px(i), Tp + ph - ph * Math.max(0, v) / mx]);
+    if (ch.type === 'area') o += `<polygon points="${pts[0][0]},${Tp + ph} ${pts.map(p => p.join(',')).join(' ')} ${pts[pts.length - 1][0]},${Tp + ph}" fill="${col}" fill-opacity=".45"/>`;
+    o += `<polyline points="${pts.map(p => p.join(',')).join(' ')}" fill="none" stroke="${col}" stroke-width="2.5"/>` + pts.map((p, i) => `<circle cx="${p[0]}" cy="${p[1]}" r="3.5" fill="${col}"/>` + (ch.dl ? `<text x="${p[0]}" y="${p[1] - 7}" text-anchor="middle" font-size="10" fill="#333" data-el="dl">${numTxt(sr.vals[i])}</text>` : '')).join(''); });
   o += `<line x1="${L}" x2="${L + pw}" y1="${Tp + ph}" y2="${Tp + ph}" stroke="#888"/>`;
-  return `<svg viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" style="direction:ltr">${T}${o}${lg(d.series.map((s, k) => [s.name, CH_COL[k % 8]]))}</svg>`;
+  if (ch.axX) o += `<text x="${L + pw / 2}" y="${Tp + ph + 32}" text-anchor="middle" font-size="12" fill="#444" data-el="axX">${esc(ch.axX)}</text>`;
+  if (ch.axY) o += `<text transform="translate(${w - (lp === 'r' ? LW + 12 : 12)},${Tp + ph / 2}) rotate(-90)" text-anchor="middle" font-size="12" fill="#444" data-el="axY">${esc(ch.axY)}</text>`;
+  return svgO(T + o + lg);
 }
 
 /* ════════ النافذة ════════ */
@@ -292,9 +422,16 @@ function openSheet(W, file) {
     td.style.fontWeight = cell && cell.b ? '700' : ''; td.style.fontStyle = cell && cell.i ? 'italic' : ''; td.style.color = cell && cell.c || ''; td.style.backgroundColor = cell && cell.bg || '';
     td.style.textAlign = cell && cell.al ? cell.al : isN ? 'left' : ''; td.style.direction = isN && !(cell && cell.al) ? 'ltr' : ''; td.classList.toggle('xl-err', isErr(v));
     td.style.border = cell && cell.bd ? '1px solid #111' : '';
+    td.style.whiteSpace = cell && cell.wr ? 'normal' : ''; td.style.wordBreak = cell && cell.wr ? 'break-word' : ''; td.style.backgroundImage = ''; td.style.fontSize = '';
+    td.classList.toggle('xl-dv', !!dvAt(s, r, c, 'list'));
+    const sp = s.spark.find(x => x.r === r && x.c === c); if (sp) { td.innerHTML = sparkSVG(sp, S.cur); td.style.padding = '2px 3px'; } else if (td.style.padding) td.style.padding = '';
+    const cf = cfFor(s, S.cur, r, c, v);
+    if (cf.bg) td.style.backgroundColor = cf.bg; if (cf.color) td.style.color = cf.color; if (cf.b) td.style.fontWeight = '700';
+    if (cf.bar) td.style.backgroundImage = `linear-gradient(to left,${cf.bar.col} ${cf.bar.pct}%,transparent ${cf.bar.pct}%)`;
+    if (cf.icon) td.innerHTML = `<span style="color:${cf.icon[1]};font-weight:700">${cf.icon[0]}</span> ` + esc(disp(v, cell));
   }
   function paint() {
-    const s = sh(); table.style.width = (40 + Array.from({ length: s.nc }, (_, c) => colW(c)).reduce((a, b) => a + b, 0)) + 'px';
+    CFS = {}; const s = sh(); table.style.width = (40 + Array.from({ length: s.nc }, (_, c) => colW(c)).reduce((a, b) => a + b, 0)) + 'px';
     $$('col', table).forEach((cl, i) => { if (i) cl.style.width = colW(i - 1) + 'px'; });
     $$('tr[data-row]', table).forEach(tr => tr.style.display = s.hidden[tr.dataset.row] ? 'none' : '');
     for (let r = 0; r < s.nr; r++) for (let c = 0; c < s.nc; c++) { const td = tds[r + ',' + c]; if (td) paintCell(td, r, c); }
@@ -322,7 +459,7 @@ function openSheet(W, file) {
   }
   function renderSheets() {
     const T = $('#xSheets', W.body); T.innerHTML = '';
-    S.sheets.forEach((x, i) => { const b = el('button', { class: 'xl-st' + (i === S.cur ? ' on' : ''), 'data-si': i, title: 'انقر مرتين لإعادة تسمية الورقة' }, esc(x.name) + (i === S.cur ? ' <span class="xl-pen" data-act="renSheet" title="إعادة تسمية الورقة">✏️</span>' : '')); b.onclick = e => { if (e.target.closest('[data-act="renSheet"]')) return renSheet(); if (S.cur !== i) { commit(); S.cur = i; persist(); build(); selectCell(0, 0); LAB.check(); } }; b.ondblclick = renSheet; T.appendChild(b); });
+    S.sheets.forEach((x, i) => { const b = el('button', { class: 'xl-st' + (i === S.cur ? ' on' : ''), 'data-si': i, title: 'انقر مرتين لإعادة تسمية الورقة' }, esc(x.name) + (i === S.cur ? ' <span class="xl-pen" data-act="renSheet" title="إعادة تسمية الورقة">✏️</span> <span class="xl-pen" data-act="delSheet" title="حذف الورقة">🗑</span>' : '')); b.onclick = e => { if (e.target.closest('[data-act="renSheet"]')) return renSheet(); if (e.target.closest('[data-act="delSheet"]')) return A.delSheet(); if (S.cur !== i) { commit(); S.cur = i; persist(); build(); selectCell(0, 0); LAB.check(); } }; b.ondblclick = renSheet; T.appendChild(b); });
   }
   function renSheet() { commit(); LAB.prompt2('اسم الورقة', sh().name, nm => { if (!nm) return; if (S.sheets.some((x, i) => i !== S.cur && x.name === nm)) return toast('يوجد ورقة بهذا الاسم'); snap(); sh().name = nm; changed(); LAB.event('sheet:rename'); }); }
   function renderCharts() {
@@ -338,7 +475,7 @@ function openSheet(W, file) {
   }
   function dragBox(h, ch, d, resize) {
     h.addEventListener('pointerdown', e => { if (e.target.closest('button')) return; e.preventDefault(); const k = scl(), x0 = e.clientX, y0 = e.clientY, a = ch.x, b = ch.y, w0 = ch.w, h0 = ch.h; let moved = false;
-      const mv = ev => { moved = true; const dx = (ev.clientX - x0) / k, dy = (ev.clientY - y0) / k; if (resize) { ch.w = Math.max(220, Math.round(w0 + dx)); ch.h = Math.max(150, Math.round(h0 + dy)); d.style.width = ch.w + 'px'; d.style.height = (ch.h + 22) + 'px'; $('.xl-chb', d).innerHTML = chartSVG(ch, S.cur); } else { ch.x = Math.max(0, Math.round(a + dx)); ch.y = Math.max(0, Math.round(b + dy)); d.style.left = ch.x + 'px'; d.style.top = ch.y + 'px'; } };
+      const mv = ev => { moved = true; const dx = (ev.clientX - x0) / k, dy = (ev.clientY - y0) / k; if (resize) { ch.w = Math.max(220, Math.round(w0 + dx)); ch.h = Math.max(150, Math.round(h0 + dy)); d.style.width = ch.w + 'px'; d.style.height = (ch.h + 22) + 'px'; if (ch.kind) { $('.xl-chb', d).style.height = ch.h + 'px'; $('.xl-chb', d).innerHTML = objHTML(ch); } else $('.xl-chb', d).innerHTML = chartSVG(ch, S.cur); } else { ch.x = Math.max(0, Math.round(a + dx)); ch.y = Math.max(0, Math.round(b + dy)); d.style.left = ch.x + 'px'; d.style.top = ch.y + 'px'; } };
       const up = () => { removeEventListener('pointermove', mv); removeEventListener('pointerup', up); if (moved) { S.dirty = true; persist(); LAB.check(); } }; addEventListener('pointermove', mv); addEventListener('pointerup', up); });
   }
 
@@ -530,11 +667,11 @@ function openSheet(W, file) {
   }
   function chartDlg(type) {
     const g = Object.assign({}, sel); if (g.r1 === g.r2 && g.c1 === g.c2) return toast('حدّد الخلايا التي فيها البيانات أولًا (مع العناوين)');
-    const nm = { bar: 'أعمدة', line: 'خطي', pie: 'دائري' }[type];
-    LAB.modal(`<h2>${nm === 'أعمدة' ? '📊' : nm === 'خطي' ? '📈' : '🥧'} إدراج مخطط ${nm}</h2><p style="margin-top:0;font-size:14px">النطاق المحدد: <b dir="ltr">${rangeA1(g)}</b></p><div class="xl-fld"><label>عنوان المخطط</label><input id="xcT" style="height:36px;border:1px solid #8a8886;padding:0 10px;font:15px Tajawal" value="${esc(S.doc ? S.doc.name : sh().name)}"></div><div style="display:flex;gap:8px;margin-top:10px"><button class="pbtn" id="xcOk">إدراج المخطط</button><button class="sbtn" onclick="LAB.modal()">إلغاء</button></div>`);
+    const nm = { bar: 'أعمدة', line: 'خطي', pie: 'دائري', barh: 'أشرطة', area: 'مساحي', combo: 'مركّب' }[type];
+    LAB.modal(`<h2>${nm === 'أعمدة' ? '📊' : nm === 'خطي' ? '📈' : nm === 'دائري' ? '🥧' : '📊'} إدراج مخطط ${nm}</h2><p style="margin-top:0;font-size:14px">النطاق المحدد: <b dir="ltr">${rangeA1(g)}</b></p><div class="xl-fld"><label>عنوان المخطط</label><input id="xcT" style="height:36px;border:1px solid #8a8886;padding:0 10px;font:15px Tajawal" value="${esc(S.doc ? S.doc.name : sh().name)}"></div><div style="display:flex;gap:8px;margin-top:10px"><button class="pbtn" id="xcOk">إدراج المخطط</button><button class="sbtn" onclick="LAB.modal()">إلغاء</button></div>`);
     setTimeout(() => { const i = $('#xcT'); i && i.select(); }, 30);
     $('#xcOk').onclick = () => { const t = $('#xcT').value.trim(); LAB.modal(); const s = sh(); snap(); const n = s.charts.length;
-      s.charts.push({ id: S.chartId++, type, title: t, rng: g, x: Math.max(0, (table ? table.offsetWidth : 900) - 400 - n * 26), y: 22 + (g.r2 + 2) * 24 + n * 22, w: 380, h: 250 }); changed(); LAB.event('chart:' + type); LAB.event('chart');
+      const nc = { id: S.chartId++, type, title: t, rng: g, x: Math.max(0, (table ? table.offsetWidth : 900) - 400 - n * 26), y: 22 + (g.r2 + 2) * 24 + n * 22, w: 380, h: 250 }; s.charts.push(nc); changed(); LAB.event('chart:' + type); LAB.event('chart'); selObj('chart', nc);
       setTimeout(() => { const c = $('#xCharts .xl-cht:last-child', inner); c && c.scrollIntoView({ block: 'nearest', inline: 'nearest' }); }, 60); };
   }
   const A = {
@@ -557,18 +694,205 @@ function openSheet(W, file) {
     renSheet, save: () => save(), bsBack: () => bs(false), newBook: () => { if (S.dirty && !confirm('هل تريد بدء مصنف جديد؟ ستفقد التغييرات غير المحفوظة.')) return; S.sheets = [newSheet('ورقة1')]; S.cur = 0; S.doc = null; S.dirty = false; S.undo = []; build(); selectCell(0, 0); bs(false); changed(); S.dirty = false; setTitle(); },
     download: () => { const s = sh(); const u = usedRange(s); const rows = []; for (let r = 0; r <= u.r2; r++) { const row = []; for (let c = 0; c <= u.c2; c++) row.push('"' + disp(val(S.cur, r, c), s.cells[addr(r, c)]).replace(/"/g, '""') + '"'); rows.push(row.join(',')); } const nm = ($('#xFnm', W.body).value || 'مصنف').trim(); const a = el('a', { href: URL.createObjectURL(new Blob(['\ufeff' + rows.join('\n')], { type: 'text/csv' })), download: nm + '.csv' }); document.body.appendChild(a); a.click(); a.remove(); },
   };
-  function doAct(a, v) { if (editing) commit(); if (a.startsWith('chart:')) return chartDlg(a.slice(6)); const f = A[a]; if (f) f(v); }
+  function doAct(a, v) { if (editing) commit(); if (a.startsWith('chart:')) return chartDlg(a.slice(6)); if (a.startsWith('spark:')) return A.spark(a.slice(6)); const f = A[a]; if (f) f(v); }
   W.body.addEventListener('mousedown', e => { if (e.target.closest('.xl-b,.xl-dl,.xl-pal button,.xl-tabs button')) e.preventDefault(); if (!e.target.closest('.xl-dd,[data-dd]')) $$('.xl-dd', W.body).forEach(x => x.classList.remove('on')); });
   W.body.addEventListener('click', e => {
     const dd = e.target.closest('[data-dd]'); if (dd) { e.stopPropagation(); const d = $('#' + dd.dataset.dd, W.body), on = d.classList.contains('on'); $$('.xl-dd', W.body).forEach(x => x.classList.remove('on')); if (!on) d.classList.add('on'); return; }
-    const b = e.target.closest('[data-act]'); if (!b) return; $$('.xl-dd', W.body).forEach(x => x.classList.remove('on')); if (b.dataset.act === 'renSheet') return; doAct(b.dataset.act, b.dataset.v);
+    const b = e.target.closest('[data-act]'); if (!b) return; $$('.xl-dd', W.body).forEach(x => x.classList.remove('on')); if (b.dataset.act === 'renSheet') return; if (b.dataset.act === 'delSheet' && b.closest('.xl-st')) return; doAct(b.dataset.act, b.dataset.v);
   });
+  /* ════════ ملحق المتوسط: تنسيق شرطي، مخططات مصغرة، تحقق، حماية، أيقونات، SmartArt، تحليل سريع، تصميم المخطط ════════ */
+  const tabsBar = $('.xl-tabs', W.body), ribHome = $('[data-r="home"]', W.body), ribIns = $('[data-r="insert"]', W.body), ribFor = $('[data-r="formulas"]', W.body), ribDat = $('[data-r="data"]', W.body);
+  const mkB = (act, ic, lb, tip, extra = '') => `<button class="xl-b" data-act="${act}" title="${tip || lb}" ${extra}><span class="xl-i">${ic}</span><span class="xl-l">${lb}</span></button>`;
+  const grp = (inner, name) => `<div class="xl-g"><div class="xl-gin">${inner}</div><div class="xl-gn">${name}</div></div>`;
+  const dd = (id, ic, lb, body, bid) => `<span class="xl-ddw"><button class="xl-b" data-dd="${id}" ${bid ? `id="${bid}"` : ''} title="${lb}"><span class="xl-i">${ic}</span><span class="xl-l">${lb} ▾</span></button><div class="xl-dd" id="${id}">${body}</div></span>`;
+  const dl = (act, v, lb, id) => `<button class="xl-dl" data-act="${act}" ${v != null ? `data-v="${v}"` : ''} ${id ? `id="${id}"` : ''}>${lb}</button>`;
+  const palX = act => `<div class="xl-pal">${PAL.map(c => `<button style="background:${c}" data-act="${act}" data-v="${c}"></button>`).join('')}</div>`;
+  const selO = { k: null, o: null };
+  /* تبويبات جديدة */
+  tabsBar.insertAdjacentHTML('beforeend', '<button data-t="review">مراجعة</button><button class="ctx" data-t="cdesign" style="display:none" id="xTcd">تصميم المخطط</button><button class="ctx" data-t="cfmt" style="display:none" id="xTcf">تنسيق المخطط</button><button class="ctx" data-t="odesign" style="display:none" id="xTod">تنسيق الرسم</button>');
+  /* الصفحة الرئيسية */
+  const nf = $('#xNf', W.body); nf.insertAdjacentHTML('beforeend', '<option value="date">تاريخ قصير</option><option value="datel">تاريخ طويل</option><option value="time">وقت</option>');
+  $('#xMerge', W.body).closest('.xl-row').insertAdjacentHTML('beforeend', mkB('wrap', '↩', 'التفاف النص', 'التفاف النص داخل الخلية', 'id="xWrap"') + mkB('lock', '🔒', 'قفل الخلية', 'قفل الخلية / إلغاء قفلها (يعمل عند حماية الورقة)', 'id="xLock"'));
+  ribHome.insertAdjacentHTML('beforeend', grp(`<div class="xl-col">${dd('ddCf', '🎨', 'تنسيق شرطي', `<b>تمييز قواعد الخلايا</b>${dl('cf', 'gt', 'أكبر من…')}${dl('cf', 'lt', 'أصغر من…')}${dl('cf', 'between', 'بين…')}${dl('cf', 'eq', 'يساوي…')}${dl('cf', 'text', 'نص يحتوي على…')}${dl('cf', 'dup', 'قيم مكررة…')}<b>أعلى/أسفل</b>${dl('cf', 'top', 'أعلى ١٠ عناصر')}${dl('cf', 'bottom', 'أدنى ١٠ عناصر')}<b>أشرطة وألوان وأيقونات</b>${dl('cf', 'bars', 'أشرطة البيانات')}${dl('cf', 'scale', 'مقاييس الألوان')}${dl('cf', 'icons', 'مجموعات الأيقونات')}<b>مسح</b>${dl('cfclear', 'sel', 'مسح القواعد من الخلايا المحددة')}${dl('cfclear', 'all', 'مسح القواعد من الورقة كاملة')}`, 'xCf')}</div><div class="xl-col">${dd('ddTb', '▦', 'تنسيق كجدول', `<b>اختر نمط الجدول</b>${[['blue', 'أزرق'], ['green', 'أخضر'], ['orange', 'برتقالي'], ['gray', 'رمادي']].map(([k, n]) => dl('astable', k, '▦ ' + n, 'xTb_' + k)).join('')}`, 'xTb')}</div>`, 'الأنماط'));
+  /* إدراج */
+  ribIns.querySelector('.xl-row').insertAdjacentHTML('beforeend', mkB('chart:barh', '☰', 'أشرطة', 'إدراج مخطط أشرطة أفقية', 'id="xChBarh"') + mkB('chart:area', '◭', 'مساحي', 'إدراج مخطط مساحي', 'id="xChArea"') + mkB('chart:combo', '📊', 'مركّب', 'إدراج مخطط مركّب (أعمدة وخط)', 'id="xChCombo"'));
+  ribIns.insertAdjacentHTML('beforeend', grp(`<div class="xl-col"><div class="xl-row">${mkB('spark:line', '〰', 'خطي', 'مخطط مصغر خطي داخل الخلية', 'id="xSpLine"')}${mkB('spark:col', '▥', 'أعمدة', 'مخطط مصغر أعمدة داخل الخلية', 'id="xSpCol"')}</div></div>`, 'مخططات مصغرة') + grp(`<div class="xl-col"><div class="xl-row">${mkB('icons', '★', 'أيقونات', 'إدراج أيقونة', 'id="xIcons"')}${mkB('smart', '🔷', 'SmartArt', 'إدراج رسم SmartArt', 'id="xSmart"')}</div></div>`, 'رسوم توضيحية'));
+  /* الصيغ: مكتبة الدوال */
+  const FL = (k, items) => items.map(f => dl('fnins', f, f)).join('');
+  ribFor.querySelector('.xl-row').insertAdjacentHTML('beforeend', dd('ddFnL', '⚖', 'منطقية', FL('l', ['IF', 'AND', 'OR', 'NOT', 'IFS', 'IFERROR', 'COUNTIF', 'SUMIF', 'AVERAGEIF', 'COUNTIFS', 'SUMIFS']), 'xFnL') + dd('ddFnT', 'ab', 'نص', FL('t', ['CONCAT', 'LEN', 'LEFT', 'RIGHT', 'MID', 'SUBSTITUTE', 'UPPER', 'LOWER', 'TRIM', 'FIND']), 'xFnT') + dd('ddFnD', '📅', 'تاريخ ووقت', FL('d', ['NOW', 'TODAY', 'DATE', 'DAY', 'MONTH', 'YEAR']), 'xFnD') + dd('ddFnR', '🔎', 'بحث ومراجع', FL('r', ['VLOOKUP', 'XLOOKUP', 'INDEX', 'MATCH']), 'xFnR') + dd('ddFnM', '∑', 'رياضيات', FL('m', ['SUM', 'AVERAGE', 'COUNT', 'MAX', 'MIN', 'ROUND', 'ROUNDUP', 'ROUNDDOWN', 'POWER', 'SQRT', 'MOD', 'ABS', 'MEDIAN', 'RANK']), 'xFnM'));
+  /* بيانات */
+  ribDat.insertAdjacentHTML('beforeend', grp(`<div class="xl-col"><div class="xl-row">${mkB('dv', '✅', 'التحقق من صحة البيانات', 'قيود على ما يمكن كتابته في الخلايا', 'id="xDv"')}${mkB('dvclear', '✕', 'مسح التحقق', 'إزالة قواعد التحقق من الخلايا المحددة')}</div></div>`, 'أدوات البيانات'));
+  /* مراجعة */
+  W.body.querySelector('.xl-rib[data-r="data"]').insertAdjacentHTML('afterend', `<div class="xl-rib" data-r="review" style="display:none">${grp(`<div class="xl-col"><div class="xl-row">${mkB('protect', '🛡', 'حماية الورقة', 'حماية الورقة: تمنع تعديل الخلايا المقفلة', 'id="xProt"')}${mkB('unprotect', '🔓', 'إلغاء حماية الورقة', 'إلغاء حماية الورقة', 'id="xUnprot"')}${mkB('lock', '🔒', 'قفل الخلية', 'قفل أو فتح الخلايا المحددة', 'id="xLock2"')}</div></div>`, 'حماية')}<div class="xl-g"><div class="xl-gin" style="font-size:12px;color:#555;max-width:380px;padding:0 8px;line-height:1.7">كل الخلايا <b>مقفلة</b> افتراضيًّا، لكن القفل لا يعمل إلا بعد <b>حماية الورقة</b>. افتح قفل الخلايا التي تريد السماح بتعديلها قبل الحماية.</div><div class="xl-gn">تعليمات</div></div></div>`);
+  /* تصميم المخطط */
+  const rC = `<div class="xl-rib" data-r="cdesign" style="display:none">${grp(`<div class="xl-col"><div class="xl-row">${dd('ddCe', '➕', 'إضافة عنصر مخطط', `<b>عناصر المخطط</b>${dl('cx', 'title', '▪ عنوان المخطط')}${dl('cx', 'axX', '▪ عنوان المحور الأفقي')}${dl('cx', 'axY', '▪ عنوان المحور الرأسي')}${dl('cx', 'dl', '▪ تسميات البيانات')}${dl('cx', 'grid', '▪ خطوط الشبكة')}<b>وسيلة الإيضاح</b>${dl('cx', 'lg:b', 'أسفل')}${dl('cx', 'lg:t', 'أعلى')}${dl('cx', 'lg:r', 'يمين')}${dl('cx', 'lg:l', 'يسار')}${dl('cx', 'lg:n', 'بلا وسيلة إيضاح')}`, 'xCe')}${dd('ddCl', '▤', 'تخطيط سريع', [1, 2, 3, 4].map(i => dl('cx', 'lay:' + i, 'تخطيط ' + AR(i), 'xLay' + i)).join(''), 'xCl')}</div></div>`, 'تخطيطات المخطط')}${grp(`<div class="xl-col"><div class="xl-row">${dd('ddCs', '🎨', 'تغيير الألوان', [0, 1, 2, 3].map(i => dl('cx', 'sty:' + i, ['الألوان الافتراضية', 'ألوان داكنة', 'ألوان زاهية', 'ألوان خضراء'][i], 'xSty' + i)).join(''), 'xCs')}</div></div>`, 'أنماط المخطط')}${grp(`<div class="xl-col"><div class="xl-row">${mkB('cx', '⇄', 'تبديل صف/عمود', 'تبديل الصفوف والأعمدة', 'data-v="sw" id="xSw"')}${mkB('cx', '▦', 'تحديد البيانات', 'تغيير نطاق بيانات المخطط', 'data-v="data" id="xCData"')}</div></div>`, 'بيانات')}${grp(`<div class="xl-col"><div class="xl-row">${mkB('cx', '📊', 'تغيير نوع المخطط', 'تغيير نوع المخطط', 'data-v="type" id="xCType"')}${mkB('cx', '🗑', 'حذف', 'حذف المخطط', 'data-v="del" id="xCDel"')}</div></div>`, 'النوع')}</div>`;
+  const rF = `<div class="xl-rib" data-r="cfmt" style="display:none">${grp(`<div class="xl-col"><div class="xl-row">${dd('ddCbg', '🪣', 'تعبئة الشكل', `<b>لون خلفية المخطط</b>${palX('cfill')}${dl('cfill', '', 'بلا تعبئة')}`, 'xCbg')}${dd('ddCbd', '▢', 'حدود الشكل', `<b>لون إطار المخطط</b>${palX('cborder')}`, 'xCbd')}${dd('ddCtc', 'A', 'لون العنوان', `<b>لون عنوان المخطط</b>${palX('ctcol')}`, 'xCtc')}</div></div>`, 'أنماط الشكل')}${grp(`<div class="xl-col"><div class="xl-row"><label class="xl-lb">العرض <input class="xl-in" type="number" id="xCW" min="220" max="800"></label><label class="xl-lb">الارتفاع <input class="xl-in" type="number" id="xCH" min="150" max="500"></label>${mkB('csize', '⤢', 'تطبيق', 'تطبيق الحجم', 'id="xCSz"')}</div></div>`, 'الحجم')}</div>`;
+  const rO = `<div class="xl-rib" data-r="odesign" style="display:none">${grp(`<div class="xl-col"><div class="xl-row">${dd('ddOc', '🎨', 'لون التعبئة', `<b>اللون</b>${palX('ocolor')}`, 'xOc')}<span class="xl-sa-only" style="display:contents">${dd('ddOt', '🔷', 'تغيير الرسم', ['process:عملية', 'list:قائمة', 'cycle:دورة', 'pyramid:هرم'].map(x => dl('otype', x.split(':')[0], x.split(':')[1])).join(''), 'xOt')}${dd('ddOs', '✨', 'نمط SmartArt', [['1', 'بسيط'], ['2', 'ظل'], ['3', 'إطار']].map(([k, n]) => dl('ostyle', k, n, 'xOs' + k)).join(''), 'xOs')}${mkB('oadd', '➕', 'إضافة عنصر', 'إضافة عنصر إلى الرسم', 'id="xOAdd"')}</span></div></div>`, 'تنسيق')}${grp(`<div class="xl-col"><div class="xl-row"><label class="xl-lb">الحجم <input class="xl-in" type="number" id="xOS" min="30" max="400"></label>${mkB('osize', '⤢', 'تطبيق', 'تطبيق الحجم', 'id="xOSz"')}${mkB('odel', '🗑', 'حذف', 'حذف الرسم', 'id="xODel"')}</div></div>`, 'الحجم')}</div>`;
+  ribDat.insertAdjacentHTML('afterend', rC + rF + rO);
+  /* القوائم المنسدلة تُنقل خارج الشريط حتى لا يقصّها التمرير الأفقي */
+  W.body.addEventListener('click', e => { const b = e.target.closest('[data-dd]'); if (!b) return; const d = $('#' + b.dataset.dd, W.body); if (!d) return; if (d.parentNode !== W.body) W.body.appendChild(d); const br = b.getBoundingClientRect(), wr = W.body.getBoundingClientRect(), k = scl(); d.style.position = 'absolute'; d.style.top = ((br.bottom - wr.top) / k) + 'px'; d.style.right = 'auto'; d.style.left = Math.max(2, Math.min((br.left - wr.left) / k, W.body.clientWidth - 200)) + 'px'; d.style.maxHeight = '360px'; d.style.overflow = 'auto'; }, true);
+  /* حماية الورقة */
+  const isLk = (r, c) => { const s = sh(); if (!s.prot) return false; const x = s.cells[addr(r, c)]; return !(x && x.lk === 0); };
+  const protBlock = (g) => { const s = sh(); if (!s.prot) return false; g = g || sel; for (let r = g.r1; r <= g.r2; r++) for (let c = g.c1; c <= g.c2; c++) if (isLk(r, c)) { toast('🔒 الخلية مؤمنة — ألغِ حماية الورقة لتعديلها'); LAB.event('prot:blocked'); showMsg('🔒 الخلية محمية', 'الخلية التي تحاول تعديلها <b>مقفلة</b> والورقة محمية. لتعديلها ألغِ حماية الورقة من تبويب «مراجعة».'); return true; } return false; };
+  const showMsg = (t, m) => { LAB.modal(`<h2>${t}</h2><p style="font-size:15px;line-height:1.9">${m}</p><button class="xl-pb" onclick="LAB.modal()">حسنًا</button>`); };
+  W.protBlock = protBlock;
+  /* ── التنسيق الشرطي ── */
+  function cfDlg(kind) {
+    const g = Object.assign({}, sel);
+    const nm = { gt: 'أكبر من', lt: 'أصغر من', between: 'بين', eq: 'يساوي', text: 'نص يحتوي على', dup: 'قيم مكررة', top: 'أعلى عناصر', bottom: 'أدنى عناصر' }[kind];
+    const add = (o) => { const s = sh(); if (g.r1 === g.r2 && g.c1 === g.c2) { const u = usedRange(s); if (u.r2 >= 0) { const gg = region(s); if (gg) Object.assign(g, gg); } } snap(); s.cf.push(Object.assign({ id: 'cf' + Date.now() + Math.random().toString(36).slice(2, 5), rng: Object.assign({}, g), kind }, o)); changed(); LAB.event('cf'); LAB.event('cf:' + kind); toast('✔ تم تطبيق التنسيق الشرطي على ' + rangeA1(g)); };
+    if (['bars', 'scale', 'icons'].includes(kind)) { add(kind === 'bars' ? { hex: '#63be7b' } : {}); return; }
+    const colsH = [['red', 'تعبئة حمراء فاتحة ونص أحمر داكن'], ['yellow', 'تعبئة صفراء ونص أصفر داكن'], ['green', 'تعبئة خضراء ونص أخضر داكن'], ['blue', 'تعبئة زرقاء ونص أزرق داكن']];
+    LAB.modal(`<h2>🎨 ${nm}</h2><p style="margin-top:0;font-size:14px">النطاق: <b dir="ltr">${rangeA1(g)}</b></p>${kind === 'dup' ? '' : `<div class="xl-fld"><label>${kind === 'between' ? 'من' : kind === 'top' || kind === 'bottom' ? 'العدد' : 'القيمة'}</label><input id="cfV" value="${kind === 'top' || kind === 'bottom' ? '10' : ''}" style="height:36px;border:1px solid #8a8886;padding:0 10px;font:15px Tajawal"></div>`}${kind === 'between' ? '<div class="xl-fld"><label>إلى</label><input id="cfV2" style="height:36px;border:1px solid #8a8886;padding:0 10px;font:15px Tajawal"></div>' : ''}<div class="xl-fld"><label>التنسيق</label><select id="cfC" class="xl-sel" style="height:36px;font-size:14px">${colsH.map(([k, n]) => `<option value="${k}">${n}</option>`).join('')}</select></div><div style="display:flex;gap:8px"><button class="xl-pb" id="cfOk">موافق</button><button class="xl-sbtn" onclick="LAB.modal()">إلغاء</button></div>`);
+    setTimeout(() => { const i = $('#cfV') || $('#cfC'); i && i.focus(); }, 30);
+    $('#cfOk').onclick = () => { const v = $('#cfV') ? $('#cfV').value.trim() : '', v2 = $('#cfV2') ? $('#cfV2').value.trim() : '', col = $('#cfC').value; if (kind !== 'dup' && v === '') return toast('اكتب القيمة'); if (['gt', 'lt', 'between', 'top', 'bottom'].includes(kind) && parseNum(v) === null) return toast('اكتب رقمًا'); if (kind === 'between' && parseNum(v2) === null) return toast('اكتب رقمًا في خانة «إلى»'); LAB.modal(); add({ v, v2, col }); };
+  }
+  /* ── تنسيق كجدول ── */
+  const TBS = { blue: ['#2b579a', '#dbe7f7'], green: ['#217346', '#e2f3e8'], orange: ['#e8790c', '#fdeedd'], gray: ['#595959', '#ececec'] };
+  function asTable(k) {
+    const s = sh(); const g = (sel.r1 === sel.r2 && sel.c1 === sel.c2) ? region(s) : Object.assign({}, sel); if (!g || g.r2 - g.r1 < 1) return toast('حدّد جدول البيانات (مع صف العناوين) أولًا');
+    snap(); const [hd, band] = TBS[k] || TBS.blue; for (let r = g.r1; r <= g.r2; r++) for (let c = g.c1; c <= g.c2; c++) { const x = getCell(s, r, c, true); x.bd = 1; if (r === g.r1) { x.bg = hd; x.c = '#ffffff'; x.b = 1; } else { x.bg = (r - g.r1) % 2 ? band : '#ffffff'; delete x.c; delete x.b; } }
+    s.tbl = s.tbl || []; s.tbl.push({ rng: g, k }); changed(); LAB.event('table'); toast('✔ تم تنسيق البيانات كجدول');
+  }
+  /* ── المخططات المصغرة ── */
+  function sparkDlg(kind) {
+    const g0 = (sel.r1 === sel.r2 && sel.c1 === sel.c2) ? null : sel; const guess = g0 ? (g0.r1 === g0.r2 ? addr(g0.r1, g0.c2 + 1) : rangeA1({ r1: g0.r1, c1: g0.c2 + 1, r2: g0.r2, c2: g0.c2 + 1 })) : '';
+    LAB.modal(`<h2>〰 إنشاء مخططات مصغرة ${kind === 'line' ? '(خطية)' : '(أعمدة)'}</h2><div class="xl-fld"><label>نطاق البيانات</label><input id="spD" dir="ltr" value="${g0 ? rangeA1(g0) : ''}" placeholder="مثل B2:F2" style="height:36px;border:1px solid #8a8886;padding:0 10px;font:15px Tajawal"></div><div class="xl-fld"><label>نطاق الموقع (الخلايا التي ستظهر فيها)</label><input id="spL" dir="ltr" value="${guess}" placeholder="مثل G2" style="height:36px;border:1px solid #8a8886;padding:0 10px;font:15px Tajawal"></div><div style="display:flex;gap:8px"><button class="xl-pb" id="spOk">موافق</button><button class="xl-sbtn" onclick="LAB.modal()">إلغاء</button></div>`);
+    $('#spOk').onclick = () => { const d = parseRange($('#spD').value), l = parseRange($('#spL').value); if (!d || !l) return toast('اكتب نطاقين صحيحين'); const s = sh(), dr = d.r2 - d.r1 + 1, dc = d.c2 - d.c1 + 1, lr = l.r2 - l.r1 + 1, lc = l.c2 - l.c1 + 1, list = [];
+      if (lr === 1 && lc === 1) list.push({ r: l.r1, c: l.c1, rng: d }); else if (lc === 1 && lr === dr) for (let i = 0; i < dr; i++) list.push({ r: l.r1 + i, c: l.c1, rng: { r1: d.r1 + i, r2: d.r1 + i, c1: d.c1, c2: d.c2 } }); else if (lr === 1 && lc === dc) for (let i = 0; i < dc; i++) list.push({ r: l.r1, c: l.c1 + i, rng: { r1: d.r1, r2: d.r2, c1: d.c1 + i, c2: d.c1 + i } }); else return toast('عدد خلايا الموقع لا يطابق صفوف أو أعمدة البيانات');
+      if (protBlock(l)) return; LAB.modal(); snap(); list.forEach(o => { grow(o.r, o.c); s.spark = s.spark.filter(x => !(x.r === o.r && x.c === o.c)); s.spark.push({ id: 'sp' + Math.random().toString(36).slice(2, 7), r: o.r, c: o.c, rng: o.rng, kind, col: '#4472c4' }); }); changed(); LAB.event('spark'); LAB.event('spark:' + kind); toast('✔ تم إنشاء المخطط المصغر'); };
+  }
+  /* ── التحقق من صحة البيانات ── */
+  function dvDlg() {
+    const g = Object.assign({}, sel); const ex = dvAt(sh(), act.r, act.c);
+    LAB.modal(`<h2>✅ التحقق من صحة البيانات</h2><p style="margin-top:0;font-size:14px">الخلايا: <b dir="ltr">${rangeA1(g)}</b></p><div class="xl-fld"><label>السماح بـ</label><select id="dvK" class="xl-sel" style="height:36px;font-size:14px"><option value="list">قائمة</option><option value="whole">عدد صحيح</option><option value="decimal">عدد عشري</option><option value="len">طول النص (أقصى عدد أحرف)</option><option value="date">تاريخ</option></select></div><div class="xl-fld" id="dvF1"><label id="dvL1">المصدر (افصل بين العناصر بفاصلة)</label><input id="dvA" style="height:36px;border:1px solid #8a8886;padding:0 10px;font:15px Tajawal" value="${ex && ex.kind === 'list' ? esc(ex.items.join('، ')) : ''}"></div><div class="xl-fld" id="dvF2" style="display:none"><label id="dvL2">الحد الأعلى</label><input id="dvB" style="height:36px;border:1px solid #8a8886;padding:0 10px;font:15px Tajawal"></div><div class="xl-fld"><label>رسالة الخطأ (اختياري)</label><input id="dvM" style="height:36px;border:1px solid #8a8886;padding:0 10px;font:15px Tajawal" placeholder="تظهر عند كتابة قيمة غير مسموحة"></div><div style="display:flex;gap:8px"><button class="xl-pb" id="dvOk">موافق</button><button class="xl-sbtn" onclick="LAB.modal()">إلغاء</button></div>`);
+    const upd = () => { const k = $('#dvK').value; $('#dvF2').style.display = k === 'list' || k === 'len' ? 'none' : ''; $('#dvL1').textContent = k === 'list' ? 'المصدر (افصل بين العناصر بفاصلة)' : k === 'len' ? 'الحد الأقصى لعدد الأحرف' : k === 'date' ? 'من تاريخ (مثل 2026/01/01)' : 'الحد الأدنى'; $('#dvL2').textContent = k === 'date' ? 'إلى تاريخ' : 'الحد الأعلى'; }; $('#dvK').onchange = upd; upd();
+    $('#dvOk').onclick = () => { const k = $('#dvK').value, a = $('#dvA').value.trim(), b = $('#dvB').value.trim(), msg = $('#dvM').value.trim(); let d = { rng: g, kind: k, msg };
+      if (k === 'list') { const items = a.split(/[,،;؛\n]/).map(x => x.trim()).filter(Boolean); if (items.length < 2) return toast('اكتب عنصرين على الأقل مفصولين بفاصلة'); d.items = items; }
+      else if (k === 'len') { const n = parseNum(a); if (n === null || n < 1) return toast('اكتب رقمًا'); d.b = n; } else if (k === 'date') { const x = dateParse(a), y = dateParse(b); if (x === null || y === null) return toast('اكتب التاريخين بصيغة 2026/01/01'); d.a = x; d.b = y; } else { const x = parseNum(a), y = parseNum(b); if (x === null || y === null) return toast('اكتب الحدّين رقمين'); d.a = x; d.b = y; }
+      if (protBlock(g)) return; LAB.modal(); snap(); const s = sh(); s.dv = s.dv.filter(q => !(q.rng.r1 === g.r1 && q.rng.c1 === g.c1 && q.rng.r2 === g.r2 && q.rng.c2 === g.c2)); s.dv.push(d); changed(); LAB.event('dv'); LAB.event('dv:' + k); toast('✔ تم تطبيق التحقق من الصحة على ' + rangeA1(g)); };
+  }
+  /* ── أيقونات ورسوم SmartArt ── */
+  const ICONS = { user: ['شخص', '<circle cx="12" cy="8" r="4"/><path d="M4 21c0-5 4-8 8-8s8 3 8 8z"/>'], home: ['منزل', '<path d="M3 12 12 3l9 9h-3v9h-5v-6h-2v6H6v-9z"/>'], star: ['نجمة', '<path d="M12 2l3 7 7 .6-5.3 4.6 1.7 7.3L12 17.8 5.6 21.5l1.7-7.3L2 9.6 9 9z"/>'], heart: ['قلب', '<path d="M12 21 3.5 12.5a5.5 5.5 0 0 1 8.5-7 5.5 5.5 0 0 1 8.5 7z"/>'], book: ['كتاب', '<path d="M4 4h7v16H4zM13 4h7v16h-7z"/>'], laptop: ['حاسب', '<path d="M5 5h14v10H5zM2 17h20v2H2z"/>'], check: ['صح', '<path d="M9 16.2 4.8 12l-1.4 1.4L9 19 21 7l-1.4-1.4z"/>'], money: ['نقود', '<circle cx="12" cy="12" r="9"/><path d="M12 6v12M9 9.5c0-2 6-2 6 0 0 2.5-6 1.5-6 4 0 2 6 2 6 0" fill="none" stroke="#fff" stroke-width="1.6"/>'], bank: ['مبنى', '<path d="M3 9 12 3l9 6zM5 10h2v8H5zM11 10h2v8h-2zM17 10h2v8h-2zM3 20h18v2H3z"/>'], medical: ['طبي', '<path d="M9 3h6v6h6v6h-6v6H9v-6H3V9h6z"/>'], tool: ['أدوات', '<path d="M14 3a6 6 0 0 0-5 8L3 17l4 4 6-6a6 6 0 0 0 8-5l-4 3-3-3 3-4a6 6 0 0 0-3-3z"/>'], globe: ['كرة أرضية', '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c4 4 4 14 0 18M12 3c-4 4-4 14 0 18" fill="none" stroke="#fff" stroke-width="1.4"/>'], bulb: ['فكرة', '<path d="M12 2a7 7 0 0 0-4 12.7V18h8v-3.3A7 7 0 0 0 12 2zM9 20h6v2H9z"/>'], cap: ['تخرج', '<path d="M12 3 1 9l11 6 9-4.9V17h2V9zM5 13v4c0 2 3.5 3.5 7 3.5s7-1.500 7-3.500v-4l-7 3.800z"/>'], chart: ['إحصاء', '<path d="M4 20V10h4v10zM10 20V4h4v16zM16 20v-7h4v7z"/>'], phone: ['هاتف', '<path d="M7 2h10a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2zm5 18a1 1 0 1 0 0-2 1 1 0 0 0 0 2z"/>'], mail: ['بريد', '<path d="M2 5h20v14H2zM2 6l10 8 10-8" /><path d="M2 6l10 8 10-8" fill="none" stroke="#fff" stroke-width="1.5"/>'], clock: ['ساعة', '<circle cx="12" cy="12" r="9"/><path d="M12 6v6l4 2" fill="none" stroke="#fff" stroke-width="1.8"/>'], cart: ['سلة', '<path d="M2 3h3l3 12h11l2-8H7"/><circle cx="9" cy="20" r="1.800"/><circle cx="18" cy="20" r="1.800"/>'], flag: ['علم', '<path d="M5 3h2v18H5zM8 4h12l-3 4 3 4H8z"/>'] };
+  const iconSVG = (k, col) => `<svg viewBox="0 0 24 24" style="width:100%;height:100%;color:${col};fill:currentColor" data-icon="${k}">${(ICONS[k] || ICONS.star)[1]}</svg>`;
+  const SA_COL = { blue: '#2b6cc4', green: '#2e9e5b', orange: '#e8790c', purple: '#7b3fb8', red: '#c0392b' };
+  function objHTML(o) {
+    if (o.kind === 'icon') return `<div class="xl-ico">${iconSVG(o.ic, o.col)}</div>`;
+    const c = SA_COL[o.color] || o.color || SA_COL.blue; return `<div class="xl-sa xl-sa-${o.type} xl-sast${o.st || 1}" data-type="${o.type}" style="--sa:${c}">${o.items.map((t, i) => `<div class="xl-sai" contenteditable="true" data-i="${i}">${esc(t)}</div>`).join('')}</div>`;
+  }
+  function addObj(o) { const s = sh(), n = s.objs.length; Object.assign(o, { id: S.chartId++, x: Math.max(0, (table ? table.offsetWidth : 900) - o.w - 70 - n * 30), y: 40 + n * 26 }); snap(); s.objs.push(o); changed(); LAB.event(o.kind === 'icon' ? 'icon' : 'smartart'); selObj('obj', o); setTimeout(() => { const d = $(`[data-cid="o${o.id}"]`, inner); d && d.scrollIntoView({ block: 'nearest', inline: 'nearest' }); }, 60); }
+  function iconDlg() { LAB.modal(`<h2>★ إدراج أيقونة</h2><div class="xl-icg">${Object.keys(ICONS).map(k => `<button data-ik="${k}" title="${ICONS[k][0]}"><span>${iconSVG(k, '#217346')}</span>${ICONS[k][0]}</button>`).join('')}</div>`); $$('[data-ik]', $('#mbox')).forEach(b => b.onclick = () => { LAB.modal(); addObj({ kind: 'icon', ic: b.dataset.ik, col: '#217346', w: 64, h: 64 }); toast('✔ أُدرجت الأيقونة — غيّر لونها وحجمها من تبويب «تنسيق الرسم»'); }); }
+  function smartDlg() { const T = [['process', 'عملية', '➜'], ['list', 'قائمة', '☰'], ['cycle', 'دورة', '⟳'], ['pyramid', 'هرم', '▲']]; LAB.modal(`<h2>🔷 اختيار رسم SmartArt</h2><div class="xl-icg" style="grid-template-columns:repeat(4,1fr)">${T.map(([k, n, i]) => `<button data-sk="${k}"><span style="font-size:30px;color:#2b6cc4">${i}</span>${n}</button>`).join('')}</div>`); $$('[data-sk]', $('#mbox')).forEach(b => b.onclick = () => { LAB.modal(); addObj({ kind: 'smart', type: b.dataset.sk, color: 'blue', st: 1, items: ['النص ١', 'النص ٢', 'النص ٣'], w: 380, h: 150 }); toast('✔ أُدرج رسم SmartArt — انقر على النص لتعديله'); }); }
+  /* ── تحديد الرسم/المخطط وإظهار تبويبات السياق ── */
+  function selObj(k, o) { selO.k = k; selO.o = o; $$('.xl-cht', inner).forEach(x => x.classList.toggle('xl-cs', !!o && x.dataset.cid === (k === 'chart' ? String(o.id) : 'o' + o.id))); ctxTabs(); }
+  function ctxTabs() {
+    const ch = selO.k === 'chart', ob = selO.k === 'obj'; const sh1 = (id, on) => { const b = $('#' + id, W.body); if (b) { b.style.display = on ? '' : 'none'; if (!on && b.classList.contains('on')) { const h = $('.xl-tabs [data-t="home"]', W.body); h && h.click(); } } };
+    sh1('xTcd', ch); sh1('xTcf', ch); sh1('xTod', ob);
+    if (ch) { $('#xCW', W.body).value = selO.o.w; $('#xCH', W.body).value = selO.o.h; } if (ob) { $('#xOS', W.body).value = selO.o.w; $$('.xl-sa-only', W.body).forEach(x => x.style.display = selO.o.kind === 'smart' ? 'contents' : 'none'); }
+  }
+  /* عرض المخططات والرسوم */
+  function renderCharts() {
+    const box = $('#xCharts', inner); if (!box) return; box.innerHTML = ''; const s = sh();
+    if (selO.o && !(s.charts.includes(selO.o) || s.objs.includes(selO.o))) { selO.k = null; selO.o = null; ctxTabs(); }
+    s.charts.forEach(ch => {
+      const d = el('div', { class: 'xl-cht' + (selO.o === ch ? ' xl-cs' : ''), 'data-cid': ch.id }); d.style.cssText = `left:${ch.x}px;top:${ch.y}px;width:${ch.w}px;height:${ch.h + 22}px` + (ch.bd ? `;border-color:${ch.bd};border-width:2px` : '');
+      d.innerHTML = `<div class="xl-chh"><span>⠿ ${esc(ch.title || 'مخطط')}</span><span><button data-ctitle title="تعديل العنوان">✏️</button><button data-cdel title="حذف المخطط">✕</button></span></div><div class="xl-chb">${chartSVG(ch, S.cur)}</div><i class="xl-chr"></i>`;
+      box.appendChild(d); d.addEventListener('pointerdown', () => { if (selO.o !== ch) selObj('chart', ch); });
+      $('[data-cdel]', d).onclick = () => { snap(); s.charts = s.charts.filter(x => x !== ch); changed(); LAB.event('chart:del'); };
+      $('[data-ctitle]', d).onclick = () => LAB.prompt2('عنوان المخطط', ch.title, t => { snap(); ch.title = t; ch.tt = true; changed(); LAB.event('chart:title'); });
+      $('.xl-chb', d).addEventListener('dblclick', e => { const t = e.target.closest('[data-el]'); if (!t) return; const k = t.dataset.el; if (k === 'title') $('[data-ctitle]', d).click(); else if (k === 'axX' || k === 'axY') cx('ax' + k.slice(2)); });
+      dragBox($('.xl-chh', d), ch, d, false); dragBox($('.xl-chr', d), ch, d, true);
+    });
+    s.objs.forEach(o => {
+      const d = el('div', { class: 'xl-cht xl-obj' + (selO.o === o ? ' xl-cs' : ''), 'data-cid': 'o' + o.id }); d.style.cssText = `left:${o.x}px;top:${o.y}px;width:${o.w}px;height:${o.h + 22}px`;
+      d.innerHTML = `<div class="xl-chh"><span>⠿ ${o.kind === 'icon' ? 'أيقونة' : 'SmartArt'}</span><span><button data-odel title="حذف">✕</button></span></div><div class="xl-chb" style="height:${o.h}px">${objHTML(o)}</div><i class="xl-chr"></i>`;
+      box.appendChild(d); d.addEventListener('pointerdown', () => { if (selO.o !== o) selObj('obj', o); });
+      $('[data-odel]', d).onclick = () => { snap(); s.objs = s.objs.filter(x => x !== o); changed(); };
+      $$('.xl-sai', d).forEach(t => t.addEventListener('input', () => { o.items[+t.dataset.i] = t.textContent; S.dirty = true; persist(); LAB.check(); }));
+      dragBox($('.xl-chh', d), o, d, false); dragBox($('.xl-chr', d), o, d, true);
+    });
+  }
+  /* عناصر المخطط */
+  const curCh = () => selO.k === 'chart' ? selO.o : (sh().charts[sh().charts.length - 1] || null);
+  function cx(a) {
+    const ch = curCh(); if (!ch) return toast('انقر على المخطط لتحديده أولًا'); const [k, v] = a.split(':'); const s = sh();
+    const upd = (ev) => { changed(); LAB.event('chart:' + ev); };
+    if (k === 'title') { snap(); ch.tt = ch.tt === false; if (ch.tt !== false && !ch.title) ch.title = sh().name; upd('title'); }
+    else if (k === 'axX' || k === 'axY') { LAB.prompt2(k === 'axX' ? 'عنوان المحور الأفقي' : 'عنوان المحور الرأسي', ch[k] || '', t => { snap(); ch[k] = t.trim(); upd(k); }); }
+    else if (k === 'dl') { snap(); ch.dl = !ch.dl; upd('labels'); } else if (k === 'grid') { snap(); ch.grid = ch.grid === false; upd('grid'); }
+    else if (k === 'lg') { snap(); ch.legend = v; upd('legend'); }
+    else if (k === 'sty') { snap(); ch.style = +v; upd('style'); }
+    else if (k === 'lay') { snap(); const L = { 1: { tt: true, legend: 'b', dl: false, grid: true }, 2: { tt: true, legend: 'n', dl: true, grid: false }, 3: { tt: true, legend: 'r', dl: false, grid: true, axX: ch.axX || 'الفئات', axY: ch.axY || 'القيم' }, 4: { tt: true, legend: 't', dl: true, grid: true } }[+v]; Object.assign(ch, L); upd('layout'); }
+    else if (k === 'sw') { snap(); ch.sw = !ch.sw; upd('switch'); }
+    else if (k === 'data') { LAB.prompt2('نطاق بيانات المخطط', rangeA1(ch.rng), t => { const g = parseRange(t); if (!g) return toast('نطاق غير صحيح'); snap(); ch.rng = g; upd('data'); }); }
+    else if (k === 'type') chartTypeDlg(ch);
+    else if (k === 'del') { snap(); s.charts = s.charts.filter(x => x !== ch); selO.k = null; selO.o = null; changed(); ctxTabs(); LAB.event('chart:del'); }
+  }
+  function chartTypeDlg(ch) { LAB.modal(`<h2>📊 تغيير نوع المخطط</h2><div class="xl-icg" style="grid-template-columns:repeat(3,1fr)">${Object.keys(CH_TYPES).map(k => `<button data-ct="${k}" class="${ch.type === k ? 'on' : ''}"><span style="font-size:26px">${{ bar: '📊', barh: '☰', line: '📈', pie: '🥧', area: '◭', combo: '📉' }[k]}</span>${CH_TYPES[k]}</button>`).join('')}</div>`); $$('[data-ct]', $('#mbox')).forEach(b => b.onclick = () => { LAB.modal(); snap(); ch.type = b.dataset.ct; changed(); LAB.event('chart:type'); LAB.event('chart:type:' + ch.type); }); }
+  /* ── التحليل السريع ── */
+  let qaBtn = null;
+  function placeQA() {
+    if (!inner.isConnected) return; if (!qaBtn || qaBtn.parentNode !== inner) { qaBtn = el('button', { class: 'xl-qa', id: 'xQa', title: 'التحليل السريع (Ctrl+Q)' }, '⚡'); qaBtn.onmousedown = e => e.preventDefault(); qaBtn.onclick = () => quickDlg(); inner.appendChild(qaBtn); }
+    const multi = sel.r1 !== sel.r2 || sel.c1 !== sel.c2; const td = tds[sel.r2 + ',' + sel.c2]; if (!multi || !td || td.style.display === 'none' || editing) { qaBtn.style.display = 'none'; return; }
+    const ir = inner.getBoundingClientRect(), tr = td.getBoundingClientRect(), k = scl(); qaBtn.style.display = 'block'; qaBtn.style.left = Math.max(2, (tr.left - ir.left) / k + 10) + 'px'; qaBtn.style.top = ((tr.bottom - ir.top) / k + 6) + 'px';
+  }
+  function quickDlg() {
+    const g = Object.assign({}, sel); if (g.r1 === g.r2 && g.c1 === g.c2) return; LAB.event('quick:open');
+    const TABS = [['f', 'تنسيق'], ['c', 'مخططات'], ['t', 'إجماليات'], ['b', 'جداول'], ['s', 'مخططات مصغرة']];
+    const P = { f: [['bars', 'أشرطة البيانات'], ['scale', 'مقياس الألوان'], ['icons', 'مجموعة الأيقونات'], ['gt', 'أكبر من…'], ['top', 'أعلى ١٠']], c: [['bar', '📊 أعمدة'], ['line', '📈 خطي'], ['pie', '🥧 دائري'], ['barh', '☰ أشرطة'], ['area', '◭ مساحي']], t: [['SUM', 'المجموع'], ['AVERAGE', 'المتوسط'], ['COUNT', 'العدد'], ['MAX', 'الأكبر'], ['MIN', 'الأصغر']], b: [['table', '▦ جدول'], ['sortA', '↑ ترتيب تصاعدي'], ['sortD', '↓ ترتيب تنازلي']], s: [['line', '〰 خطي'], ['col', '▥ أعمدة']] };
+    const draw = k => { $('#qaB').innerHTML = P[k].map(([a, n]) => `<button class="xl-qb" data-qa="${k}:${a}">${n}</button>`).join(''); $$('#qaT button').forEach(b => b.classList.toggle('on', b.dataset.k === k)); $$('[data-qa]', $('#mbox')).forEach(b => b.onclick = () => { const [t, a] = b.dataset.qa.split(':'); LAB.modal(); sel = Object.assign({}, g); anchor = { r: g.r1, c: g.c1 }; act = { r: g.r1, c: g.c1 }; paintSel(); LAB.event('quick:' + { f: 'format', c: 'chart', t: 'totals', b: 'table', s: 'spark' }[t]);
+      if (t === 'f') cfDlg(a); else if (t === 'c') quickChart(a, g); else if (t === 't') autoSum(a); else if (t === 'b') { if (a === 'table') asTable('blue'); else sortSel(a === 'sortA'); } else quickSpark(a, g); }); };
+    LAB.modal(`<h2>⚡ التحليل السريع <small style="font-size:13px;color:#666" dir="ltr">${rangeA1(g)}</small></h2><div class="xl-qat" id="qaT">${TABS.map(([k, n]) => `<button data-k="${k}">${n}</button>`).join('')}</div><div class="xl-qab" id="qaB"></div>`);
+    $$('#qaT button').forEach(b => b.onclick = () => draw(b.dataset.k)); draw('f');
+  }
+  function quickChart(type, g) { const s = sh(); snap(); const n = s.charts.length; const ch = { id: S.chartId++, type, title: sh().name, rng: g, x: Math.max(0, (table ? table.offsetWidth : 900) - 400 - n * 26), y: 22 + (g.r2 + 2) * 24 + n * 22, w: 380, h: 250 }; s.charts.push(ch); changed(); LAB.event('chart:' + type); LAB.event('chart'); selObj('chart', ch); }
+  function quickSpark(kind, g) { const s = sh(); const tc = g.c2 + 1; snap(); grow(g.r2, tc); for (let r = g.r1; r <= g.r2; r++) { s.spark = s.spark.filter(x => !(x.r === r && x.c === tc)); s.spark.push({ id: 'sp' + Math.random().toString(36).slice(2, 7), r, c: tc, rng: { r1: r, r2: r, c1: g.c1, c2: g.c2 }, kind, col: '#4472c4' }); } changed(); LAB.event('spark'); LAB.event('spark:' + kind); }
+  /* حذف ورقة */
+  function delSheet() { if (S.sheets.length < 2) return toast('لا يمكن حذف الورقة الوحيدة في المصنف'); const nm = sh().name; LAB.modal(`<h2>🗑 حذف الورقة</h2><p style="font-size:15px;line-height:1.9">هل تريد حذف الورقة «<b>${esc(nm)}</b>» نهائيًّا؟</p><div style="display:flex;gap:8px"><button class="xl-pb" id="dsOk" style="background:#c0392b">حذف</button><button class="xl-sbtn" onclick="LAB.modal()">إلغاء</button></div>`); $('#dsOk').onclick = () => { LAB.modal(); snap(); S.sheets.splice(S.cur, 1); S.cur = Math.max(0, S.cur - 1); selO.k = null; selO.o = null; build(); selectCell(0, 0); changed(); ctxTabs(); LAB.event('sheet:del'); toast('✔ حُذفت الورقة'); }; }
+  /* الأوامر الجديدة */
+  Object.assign(A, {
+    wrap: () => { if (protBlock()) return; const x = sh().cells[addr(act.r, act.c)]; patch({ wr: x && x.wr ? '' : 1 }); LAB.event('wrap'); },
+    lock: () => { const x = sh().cells[addr(act.r, act.c)], was = !!(x && x.lk === 0); if (sh().prot && !was) { return toast('الورقة محمية — ألغِ الحماية أولًا ثم غيّر قفل الخلايا'); } patch({ lk: was ? '' : 0 }); LAB.event(was ? 'lock:on' : 'lock:off'); toast(was ? '🔒 قُفلت الخلايا المحددة' : '🔓 فُتح قفل الخلايا المحددة — ستبقى قابلة للتعديل بعد حماية الورقة'); },
+    cf: kind => cfDlg(kind), cfclear: v => { snap(); const s = sh(); if (v === 'all') s.cf = []; else s.cf = s.cf.filter(r => !(r.rng.r1 >= sel.r1 && r.rng.r2 <= sel.r2 && r.rng.c1 >= sel.c1 && r.rng.c2 <= sel.c2) && !(r.rng.r1 <= sel.r2 && r.rng.r2 >= sel.r1 && r.rng.c1 <= sel.c2 && r.rng.c2 >= sel.c1)); changed(); LAB.event('cf:clear'); },
+    astable: k => { if (protBlock()) return; asTable(k); },
+    spark: k => sparkDlg(k), icons: iconDlg, smart: smartDlg, dv: dvDlg, dvclear: () => { if (protBlock()) return; snap(); const s = sh(); s.dv = s.dv.filter(d => d.rng.r2 < sel.r1 || d.rng.r1 > sel.r2 || d.rng.c2 < sel.c1 || d.rng.c1 > sel.c2); changed(); LAB.event('dv:clear'); },
+    fnins: f => { if (protBlock({ r1: act.r, c1: act.c, r2: act.r, c2: act.c })) return; const s = sh(); setRaw(s, act.r, act.c, `=${f}(`); changed(true); startEdit(`=${f}(`); LAB.event('fn:' + f); },
+    protect: () => { const s = sh(); if (s.prot) return toast('الورقة محمية بالفعل'); LAB.modal(`<h2>🛡 حماية الورقة</h2><p style="font-size:14px;line-height:1.8;margin-top:0">ستمنع الحماية تعديل الخلايا <b>المقفلة</b>. الخلايا التي فتحتَ قفلها ستبقى قابلة للتعديل.</p><div class="xl-fld"><label>كلمة مرور لإلغاء الحماية (اختياري)</label><input id="pwP" type="text" autocomplete="off" style="height:36px;border:1px solid #8a8886;padding:0 10px;font:15px Tajawal" placeholder="يمكنك تركها فارغة"></div><div style="display:flex;gap:8px"><button class="xl-pb" id="pwOk">موافق</button><button class="xl-sbtn" onclick="LAB.modal()">إلغاء</button></div>`); $('#pwOk').onclick = () => { const pw = $('#pwP').value; LAB.modal(); commit(); snap(); s.prot = true; s.pw = pw; changed(); LAB.event('prot:on'); toast('🛡 الورقة محمية الآن'); }; },
+    unprotect: () => { const s = sh(); if (!s.prot) return toast('الورقة غير محمية'); const done = () => { snap(); s.prot = false; s.pw = ''; changed(); LAB.event('prot:off'); toast('🔓 أُلغيت حماية الورقة'); }; if (!s.pw) return done(); LAB.modal(`<h2>🔓 إلغاء حماية الورقة</h2><div class="xl-fld"><label>كلمة المرور</label><input id="pwU" type="text" autocomplete="off" style="height:36px;border:1px solid #8a8886;padding:0 10px;font:15px Tajawal"></div><div style="display:flex;gap:8px"><button class="xl-pb" id="pwUo">موافق</button><button class="xl-sbtn" onclick="LAB.modal()">إلغاء</button></div>`); $('#pwUo').onclick = () => { if ($('#pwU').value !== s.pw) return toast('كلمة المرور غير صحيحة'); LAB.modal(); done(); }; },
+    delSheet, cx: v => cx(v),
+    cfill: v => { const ch = curCh(); if (!ch) return; snap(); ch.bg = v; changed(); LAB.event('chart:fmt'); LAB.event('chart:fill'); }, cborder: v => { const ch = curCh(); if (!ch) return; snap(); ch.bd = v; changed(); LAB.event('chart:fmt'); LAB.event('chart:border'); }, ctcol: v => { const ch = curCh(); if (!ch) return; snap(); ch.tc = v; changed(); LAB.event('chart:fmt'); LAB.event('chart:titlecolor'); },
+    csize: () => { const ch = curCh(); if (!ch) return; snap(); ch.w = Math.max(220, Math.min(800, +D($('#xCW', W.body).value) || ch.w)); ch.h = Math.max(150, Math.min(500, +D($('#xCH', W.body).value) || ch.h)); changed(); LAB.event('chart:fmt'); LAB.event('chart:size'); },
+    ocolor: v => { const o = selO.o; if (!o || selO.k !== 'obj') return; snap(); if (o.kind === 'icon') o.col = v; else o.color = v; changed(); LAB.event('obj:color'); LAB.event(o.kind === 'icon' ? 'icon:fmt' : 'smart:fmt'); },
+    otype: v => { const o = selO.o; if (!o || o.kind !== 'smart') return; snap(); o.type = v; changed(); LAB.event('smart:type'); LAB.event('smart:fmt'); }, ostyle: v => { const o = selO.o; if (!o || o.kind !== 'smart') return; snap(); o.st = +v; changed(); LAB.event('smart:style'); LAB.event('smart:fmt'); },
+    oadd: () => { const o = selO.o; if (!o || o.kind !== 'smart') return; snap(); o.items.push('نص جديد'); changed(); LAB.event('smart:add'); },
+    osize: () => { const o = selO.o; if (!o) return; snap(); const n = Math.max(30, Math.min(400, +D($('#xOS', W.body).value) || o.w)); if (o.kind === 'icon') { o.w = n; o.h = n; } else { o.h = Math.round(o.h * n / o.w); o.w = n; } changed(); LAB.event('obj:size'); LAB.event(o.kind === 'icon' ? 'icon:fmt' : 'smart:fmt'); },
+    odel: () => { const o = selO.o; if (!o) return; snap(); sh().objs = sh().objs.filter(x => x !== o); selO.k = null; selO.o = null; changed(); ctxTabs(); },
+  });
+  /* حراسة الحماية والتحقق على الأوامر الموجودة */
+  ['clear', 'paste', 'insRow', 'insCol', 'delRow', 'delCol', 'sortA', 'sortD', 'merge', 'alR', 'alC', 'alL', 'bold', 'italic', 'decUp', 'decDn', 'fill', 'fcolor', 'border'].forEach(k => { const f = A[k]; if (!f) return; const structural = ['insRow', 'insCol', 'delRow', 'delCol', 'sortA', 'sortD'].includes(k); A[k] = v => { if (structural) { if (sh().prot) { LAB.event('prot:blocked'); return showMsg('🔒 الورقة محمية', 'لا يمكن إدراج أو حذف أو ترتيب البيانات والورقة محمية. ألغِ الحماية من تبويب «مراجعة».'); } } else if (k === 'paste' ? protBlock({ r1: act.r, c1: act.c, r2: act.r, c2: act.c }) : protBlock()) return; return f(v); }; });
+  const fR = fillRange; fillRange = function (a, b) { if (protBlock(b)) { paintSel(); return; } return fR(a, b); };
+  /* القائمة المنسدلة للتحقق (قائمة) */
+  function dvMenu() {
+    const d = dvAt(sh(), act.r, act.c, 'list'); let b = $('#xDvb', inner); const td = tds[act.r + ',' + act.c];
+    if (!d || !td || editing) { b && (b.style.display = 'none'); const m0 = $('#xDvm', inner); m0 && m0.remove(); return; }
+    if (!b || b.parentNode !== inner) { b = el('button', { class: 'xl-dvb', id: 'xDvb', title: 'اختر من القائمة' }, '▾'); b.onmousedown = e => e.preventDefault(); b.onclick = () => openDv(); inner.appendChild(b); }
+    const ir = inner.getBoundingClientRect(), tr = td.getBoundingClientRect(), k = scl(); b.style.display = 'block'; b.style.left = ((tr.left - ir.left) / k + 1) + 'px'; b.style.top = ((tr.top - ir.top) / k + 3) + 'px';
+  }
+  function openDv() { const d = dvAt(sh(), act.r, act.c, 'list'); if (!d) return; let m = $('#xDvm', inner); if (m) { m.remove(); return; } const td = tds[act.r + ',' + act.c], ir = inner.getBoundingClientRect(), tr = td.getBoundingClientRect(), k = scl(); m = el('div', { class: 'xl-dvm', id: 'xDvm' }); m.style.left = ((tr.left - ir.left) / k) + 'px'; m.style.top = ((tr.bottom - ir.top) / k) + 'px'; m.style.minWidth = Math.max(110, tr.width / k) + 'px'; m.innerHTML = d.items.map(x => `<button data-v="${esc(x)}">${esc(x)}</button>`).join(''); inner.appendChild(m); $$('button', m).forEach(b => b.onmousedown = e => { e.preventDefault(); const s = sh(); if (protBlock({ r1: act.r, c1: act.c, r2: act.r, c2: act.c })) return m.remove(); snap(); setRaw(s, act.r, act.c, b.dataset.v); m.remove(); changed(); LAB.event('dv:pick'); }); }
+  const pH = placeHandle; placeHandle = function () { pH(); placeQA(); dvMenu(); };
+  /* التحقق/الحماية عند الكتابة */
+  const sE = startEdit; startEdit = function (init, src) { if (editing) return; if (protBlock({ r1: act.r, c1: act.c, r2: act.r, c2: act.c })) return; return sE(init, src); };
+  const cm = commit; commit = function (move) { if (!editing) return; const raw = draft, s = sh(); if (raw !== rawOf(s, act.r, act.c)) { if (protBlock({ r1: act.r, c1: act.c, r2: act.r, c2: act.c })) { cancelEdit(); return; } const er = dvCheck(s, act.r, act.c, raw); if (er) { cancelEdit(); LAB.event('dv:invalid'); showMsg('⛔ قيمة غير صالحة', esc(er)); paint(); return; } else if (dvAt(s, act.r, act.c)) LAB.event('dv:valid'); } return cm(move); };
+  sink.addEventListener('keydown', e => { if (!editing && (e.ctrlKey || e.metaKey) && /^q$/i.test(e.key)) { e.preventDefault(); quickDlg(); } });
+  const updateBarX = () => { const x = sh().cells[addr(act.r, act.c)]; const w = $('#xWrap', W.body); w && w.classList.toggle('on', !!(x && x.wr)); [$('#xLock', W.body), $('#xLock2', W.body)].forEach(b => b && b.classList.toggle('on', !!(x && x.lk === 0))); };
+  const uB = updateBar; updateBar = function () { uB(); updateBarX(); };
+  grid.addEventListener('pointerdown', e => { if (selO.o && !e.target.closest('.xl-cht')) selObj(null, null); }, true);
   $('#xNf', W.body).onchange = e => { if (editing) commit(); patch({ nf: e.target.value === 'gen' ? '' : e.target.value, dec: '' }); LAB.event('numfmt'); };
   $$('.xl-tabs button', W.body).forEach(b => b.onclick = () => { if (b.dataset.t === 'file') return bs(true); $$('.xl-tabs button', W.body).forEach(x => x.classList.toggle('on', x === b)); $$('.xl-rib', W.body).forEach(r => r.style.display = r.dataset.r === b.dataset.t ? '' : 'none'); LAB.event('tab:' + b.dataset.t); });
   function bs(on) { const b = $('#xBs', W.body); b.classList.toggle('on', !!on); if (on) { commit(); const i = $('#xFnm', W.body); i.value = S.doc ? S.doc.name : 'مصنف1'; setTimeout(() => { i.focus(); i.select(); }, 50); LAB.event('file'); } }
   function save() { const nm = $('#xFnm', W.body).value.trim().replace(/[\/:*?"<>|]/g, ''); if (!nm) return toast('اكتب اسمًا للملف'); LAB.fs.save({ name: nm, ext: 'xlsx', app: 'sheet', sheets: JSON.parse(JSON.stringify(S.sheets)) }); S.doc = { name: nm }; S.dirty = false; persist(); setTitle(); bs(false); toast('✔ تم حفظ «' + nm + '» في المستندات'); LAB.beep(880, .1); LAB.check(); }
   W.onArg = f => loadFile(f);
-  function loadFile(f) { const x = LAB.fs.get(f.name, 'xlsx'); if (!x || !x.sheets) return; if (S.dirty && !confirm('لم تحفظ التغييرات. هل تريد فتح الملف؟')) return; snap(); S.sheets = JSON.parse(JSON.stringify(x.sheets)); S.sheets.forEach(w => { w.nr = w.nr || 30; w.nc = w.nc || 12; w.hidden = w.hidden || {}; w.charts = w.charts || []; w.merges = w.merges || []; w.colW = w.colW || {}; }); S.cur = 0; S.doc = { name: x.name }; build(); selectCell(0, 0); S.cache = {}; paint(); S.dirty = false; persist(); setTitle(); LAB.check(); }
+  function loadFile(f) { const x = LAB.fs.get(f.name, 'xlsx'); if (!x || !x.sheets) return; if (S.dirty && !confirm('لم تحفظ التغييرات. هل تريد فتح الملف؟')) return; snap(); S.sheets = JSON.parse(JSON.stringify(x.sheets)); S.sheets.forEach(fixSheet); S.cur = 0; S.doc = { name: x.name }; build(); selectCell(0, 0); S.cache = {}; paint(); S.dirty = false; persist(); setTitle(); LAB.check(); }
   W.paint = paint;
   W.onClose = () => { if (editing) commit(); if (S.dirty && S.doc === null && Object.keys(sh().cells).length && !confirm('لم تحفظ التغييرات. هل تريد إغلاق إكسل دون حفظ؟')) return false; if (S.dirty && S.doc && !confirm('لم تحفظ التغييرات. هل تريد إغلاق إكسل دون حفظ؟')) return false; W0 = null; };
   build(); if (file && file.sheets) loadFile(file); else selectCell(0, 0);
@@ -578,18 +902,26 @@ function openSheet(W, file) {
 /* ════════ واجهة التصحيح ════════ */
 function allCells(si) {
   ensure(); const sh = S.sheets[si == null ? S.cur : si], k = si == null ? S.cur : si, out = [];
-  Object.keys(sh.cells).forEach(a => { const x = sh.cells[a]; if (x.v === '' || x.v == null) return; const p = parseAddr(a), v = val(k, p.r, p.c), raw = String(x.v); out.push({ a, r: p.r, c: p.c, raw, val: v, num: typeof v === 'number', err: isErr(v), disp: disp(v, x), formula: raw[0] === '=' && raw.length > 1, fmt: { b: !!x.b, i: !!x.i, c: x.c || '', bg: x.bg || '', al: x.al || '', nf: x.nf || '', bd: !!x.bd } }); });
+  Object.keys(sh.cells).forEach(a => { const x = sh.cells[a]; if (x.v === '' || x.v == null) return; const p = parseAddr(a), v = val(k, p.r, p.c), raw = String(x.v); out.push({ a, r: p.r, c: p.c, raw, val: v, num: typeof v === 'number', err: isErr(v), disp: disp(v, x), formula: raw[0] === '=' && raw.length > 1, fmt: { b: !!x.b, i: !!x.i, c: x.c || '', bg: x.bg || '', al: x.al || '', nf: x.nf || '', bd: !!x.bd, wr: !!x.wr, unlocked: x.lk === 0 } }); });
   return out;
 }
 function refsOf(raw) { const out = []; mapNonStr(raw, p => { p.replace(REFRE, (m, pre, ca, cl, ra, rn, cb, cl2, rb, rn2) => { const a = parseAddr(cl + rn), b = cl2 !== undefined ? parseAddr(cl2 + rn2) : a; out.push({ r1: Math.min(a.r, b.r), c1: Math.min(a.c, b.c), r2: Math.max(a.r, b.r), c2: Math.max(a.c, b.c) }); return m; }); return p; }); return out; }
 LAB.sheet = {
   win: () => W0, dirty: () => !!(ensure() && S.dirty), doc: () => ensure().doc, saved: () => { ensure(); return !!S.doc && !S.dirty; },
-  sheets: () => { ensure(); return S.sheets.map((s, i) => ({ name: s.name, cells: allCells(i), merges: s.merges.slice(), charts: s.charts.length, colW: Object.assign({}, s.colW) })); },
+  sheets: () => { ensure(); return S.sheets.map((s, i) => ({ name: s.name, cells: allCells(i), merges: s.merges.slice(), charts: s.charts.length, prot: !!s.prot, cf: s.cf.length, spark: s.spark.length, dv: s.dv.length, objs: s.objs.length, colW: Object.assign({}, s.colW) })); },
   cur: () => ensure().cur, cells: allCells,
   get: (a, si) => { ensure(); const p = parseAddr(a); if (!p) return null; const v = val(si == null ? S.cur : si, p.r, p.c); return isErr(v) ? v.err : v; },
   raw: (a, si) => { ensure(); const p = parseAddr(a); return p ? rawOf(S.sheets[si == null ? S.cur : si], p.r, p.c) : ''; },
   formulas: si => allCells(si).filter(x => x.formula).map(x => { const m = x.raw.slice(1).toUpperCase().match(/[A-Z][A-Z0-9.]*(?=\()/g) || []; return Object.assign({ fns: m, refs: refsOf(x.raw), ok: !x.err }, x); }),
-  charts: () => { ensure(); const out = []; S.sheets.forEach((s, i) => s.charts.forEach(ch => { const d = chartData(i, ch.rng); out.push({ sheet: i, type: ch.type, title: ch.title, rng: ch.rng, a1: rangeA1(ch.rng), cats: d.cats, series: d.series }); })); return out; },
+  charts: () => { ensure(); const out = []; S.sheets.forEach((s, i) => s.charts.forEach(ch => { const d = chartData(i, ch.rng, ch); out.push({ sheet: i, type: ch.type, title: ch.title, titleShown: ch.tt !== false, rng: ch.rng, a1: rangeA1(ch.rng), cats: d.cats, series: d.series, axX: ch.axX || '', axY: ch.axY || '', legend: ch.legend || (ch.type === 'pie' ? 'r' : 'b'), labels: !!ch.dl, grid: ch.grid !== false, style: ch.style || 0, switched: !!ch.sw, bg: ch.bg || '', border: ch.bd || '', titleColor: ch.tc || '', w: ch.w, h: ch.h }); })); return out; },
+  cf: si => { ensure(); return S.sheets[si == null ? S.cur : si].cf.map(r => ({ a1: rangeA1(r.rng), kind: r.kind, v: r.v, v2: r.v2, col: r.col })); },
+  spark: si => { ensure(); return S.sheets[si == null ? S.cur : si].spark.map(x => ({ loc: addr(x.r, x.c), a1: rangeA1(x.rng), kind: x.kind, n: sparkVals(x, si == null ? S.cur : si).length })); },
+  dv: si => { ensure(); return S.sheets[si == null ? S.cur : si].dv.map(d => ({ a1: rangeA1(d.rng), kind: d.kind, items: d.items || null, a: d.a, b: d.b })); },
+  prot: si => { ensure(); return !!S.sheets[si == null ? S.cur : si].prot; },
+  unlocked: si => { ensure(); const s = S.sheets[si == null ? S.cur : si]; return Object.keys(s.cells).filter(a => s.cells[a].lk === 0); },
+  objs: si => { ensure(); return S.sheets[si == null ? S.cur : si].objs.map(o => ({ kind: o.kind, type: o.type || o.ic, color: o.col || o.color, st: o.st || 0, items: o.items ? o.items.slice() : null, w: o.w, h: o.h })); },
+  tables: si => { ensure(); return (S.sheets[si == null ? S.cur : si].tbl || []).length; },
+  fmtDate,
   merges: si => { ensure(); return S.sheets[si == null ? S.cur : si].merges.slice(); },
   hiddenRows: si => { ensure(); return Object.keys(S.sheets[si == null ? S.cur : si].hidden).length; },
   numRange: (g, si) => { ensure(); const out = []; for (let r = g.r1; r <= g.r2; r++) for (let c = g.c1; c <= g.c2; c++) out.push(val(si == null ? S.cur : si, r, c)); return out; },
@@ -671,5 +1003,21 @@ table.xl-t{border-collapse:collapse;table-layout:fixed;direction:rtl;font:13px T
 .xl-fld{display:flex;flex-direction:column;gap:6px;max-width:420px;margin-bottom:14px;font-size:14px}.xl-fld input{height:36px;border:1px solid #8a8886;padding:0 10px;font:15px Tajawal,sans-serif}
 .xl-ro{padding:8px 10px;background:#f3f2f1;border-radius:4px}
 .xl-pb{height:38px;border:0;border-radius:4px;background:#217346;color:#fff;padding:0 22px;font-size:15px;font-weight:700}.xl-sbtn{height:38px;border:1px solid #8a8886;border-radius:4px;background:#fff;color:#222;padding:0 18px;font-size:14px}
+.xl-rib{overflow-x:auto;overflow-y:hidden}.xl-rib::-webkit-scrollbar{height:7px}.xl-rib::-webkit-scrollbar-thumb{background:#b9b7b5;border-radius:4px}
+.xl-tabs button{padding:5px 11px}.xl-tabs button.ctx{background:#c8a600;color:#fff;font-weight:700}.xl-tabs button.ctx.on{background:#f3f2f1;color:#7a6200}
+.xl-lb{font-size:11px;color:#555;display:flex;align-items:center;gap:4px;white-space:nowrap}.xl-in{width:60px;height:24px;border:1px solid #c8c6c4;border-radius:2px;font:12px Tajawal,sans-serif;padding:0 4px}
+.xl-t td.xl-dv{padding-left:20px}
+.xl-dvb{position:absolute;z-index:9;width:18px;height:18px;border:1px solid #888;background:#fff;font-size:10px;padding:0;line-height:1;display:none;cursor:pointer}
+.xl-dvm{position:absolute;z-index:12;background:#fff;border:1px solid #888;box-shadow:0 4px 12px #0004;direction:rtl}.xl-dvm button{display:block;width:100%;text-align:right;border:0;background:none;padding:6px 10px;font:13px Tajawal,sans-serif}.xl-dvm button:hover{background:#cde6d7}
+.xl-qa{position:absolute;z-index:9;width:28px;height:28px;border:1px solid #217346;background:#fff;color:#217346;border-radius:4px;font-size:15px;padding:0;display:none;box-shadow:0 2px 6px #0003;cursor:pointer}
+.xl-qat{display:flex;gap:4px;border-bottom:2px solid #217346;margin-bottom:12px}.xl-qat button{border:0;background:none;padding:8px 12px;font:14px Tajawal,sans-serif;border-radius:4px 4px 0 0}.xl-qat button.on{background:#217346;color:#fff;font-weight:700}
+.xl-qab{display:flex;gap:8px;flex-wrap:wrap}.xl-qb{min-width:120px;height:60px;border:1px solid #c8c6c4;border-radius:6px;background:#fff;font:14px Tajawal,sans-serif}.xl-qb:hover{background:#e3f1e9;border-color:#217346}
+.xl-icg{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}.xl-icg button{display:flex;flex-direction:column;align-items:center;gap:4px;padding:8px 4px;border:1px solid #d8dde2;border-radius:8px;background:#fff;font:12px Tajawal,sans-serif}.xl-icg button span{width:34px;height:34px;display:block;text-align:center}.xl-icg button:hover,.xl-icg button.on{background:#e3f1e9;border-color:#217346}
+.xl-cht.xl-cs{outline:3px solid #f2a900;outline-offset:1px}.xl-obj .xl-chb{overflow:hidden}.xl-ico{width:100%;height:100%;padding:4px;box-sizing:border-box}
+.xl-sa{display:flex;gap:8px;align-items:stretch;justify-content:center;padding:8px;height:100%;box-sizing:border-box}.xl-sai{background:var(--sa);color:#fff;border-radius:8px;padding:8px 10px;min-width:60px;text-align:center;font:13px Tajawal,sans-serif;outline:none;flex:1;display:flex;align-items:center;justify-content:center;position:relative}
+.xl-sa-process .xl-sai:not(:last-child):after{content:"◀";position:absolute;left:-14px;color:#777;font-size:14px}
+.xl-sa-list,.xl-sa-pyramid{flex-direction:column;align-items:center}.xl-sa-list .xl-sai{width:80%;border-right:10px solid #0004}.xl-sa-pyramid .xl-sai:nth-child(1){width:35%}.xl-sa-pyramid .xl-sai:nth-child(2){width:60%}.xl-sa-pyramid .xl-sai:nth-child(n+3){width:85%}
+.xl-sa-cycle{flex-wrap:wrap}.xl-sa-cycle .xl-sai{border-radius:50%;aspect-ratio:1;max-width:90px}
+.xl-sast2 .xl-sai{box-shadow:3px 4px 6px #0005}.xl-sast3 .xl-sai{background:#fff;color:var(--sa);border:3px solid var(--sa)}
 ` });
 })();

@@ -8,7 +8,7 @@
 - الصف الأول المتوسط: `grade7/` — https://falkalil.github.io/Falkalil-digital/grade7/
 - الصف الثاني المتوسط: `grade8/` — https://falkalil.github.io/Falkalil-digital/grade8/
 - الصف الثالث المتوسط: `grade9/` — https://falkalil.github.io/Falkalil-digital/grade9/
-- 💻 معمل المهارات الرقمية (الابتدائي، الفصلان): `lab/` — https://falkalil.github.io/Falkalil-digital/lab/
+- 💻 معمل المهارات الرقمية (الابتدائي والمتوسط، الفصلان): `lab/` — https://falkalil.github.io/Falkalil-digital/lab/
 - تطبيقات أندرويد والنسخ غير المتصلة (ملف واحد): `download/`
 
 الفصل الدراسي الثاني: https://github.com/Falkalil/Falkalil-digital-s2

@@ -34,16 +34,28 @@ const SCENES = {
       c.fillStyle = '#ffd34d'; c.fillRect(6, 112, 28, 26); c.fillStyle = '#333'; c.font = 'bold 18px Tajawal,sans-serif'; c.textAlign = 'center'; c.fillText('A', 20, 132); } },
 };
 
+/* ═════════ ساحات نمط الروبوت الافتراضي (VEXcode VR) — الوحدة بالمليمتر وأصل الإحداثيات org (سم) ═════════ */
+const castleSet = (x, y) => [{ k: 'rect', x, y, w: 14, h: 14, c: '#2b2b2b', knock: 1 }, { k: 'rect', x: x + 15, y, w: 14, h: 14, c: '#4a4a4a', knock: 1 }, { k: 'tri', x: x + 4, y: y - 11, w: 20, h: 11, c: '#d4a31a', knock: 1 }];
+const CASTLES = [[38, 34], [92, 26], [142, 36], [58, 72], [112, 78], [150, 84]];
+const genCastles = rnd => { const L = []; for (const [bx, by] of CASTLES) L.push(...castleSet(rnd ? clamp(bx + (Math.random() - .5) * 26, 22, 150) : bx, rnd ? clamp(by + (Math.random() - .5) * 22, 22, 84) : by)); return L; };
+const castleFloor = c => { c.fillStyle = '#e0242a'; c.fillRect(0, 0, FW, FH); c.fillStyle = '#fafafa'; c.fillRect(14, 14, FW - 28, FH - 28); };
+const gridFloor = (ox, oy) => c => { c.strokeStyle = '#d6dde6'; c.lineWidth = .3; for (let x = 0; x <= FW; x += 10) { c.beginPath(); c.moveTo(x, 0); c.lineTo(x, FH); c.stroke(); } for (let y = 0; y <= FH; y += 10) { c.beginPath(); c.moveTo(0, y); c.lineTo(FW, y); c.stroke(); } c.strokeStyle = '#8fa3b8'; c.lineWidth = .7; c.beginPath(); c.moveTo(ox, 0); c.lineTo(ox, FH); c.moveTo(0, oy); c.lineTo(FW, oy); c.stroke(); c.fillStyle = '#5d7185'; c.font = '5px Tajawal,sans-serif'; c.textAlign = 'center'; for (let m = 500; m <= 900; m += 500) { c.fillText(String(m), ox + m / 10, oy + 6); c.fillText(String(-m), ox - m / 10, oy + 6); } c.fillText('500', ox + 6, oy - 48); c.fillText('-500', ox + 7, oy + 52); };
+SCENES.vxcanvas = { ar: 'ساحة الفن «قماش» (Art Canvas)', vx: 1, org: { x: 100, y: 70 }, start: { x: 100, y: 70, th: -90 }, areas: 0, obs: [], floor: gridFloor(100, 70) };
+SCENES.vxgarden = { ar: 'ساحة الفن «قماش» (حديقة الزهور)', vx: 1, org: { x: 100, y: 48 }, start: { x: 100, y: 48, th: -90 }, areas: 0, obs: [], floor: gridFloor(100, 48) };
+SCENES.castle = { ar: 'ملعب قلعة المحطِّم (Castle Crasher)', vx: 1, edge: 1, org: { x: 0, y: FH }, start: { x: 100, y: 108, th: -90 }, areas: 2, obs: genCastles(false), floor: castleFloor };
+SCENES.castledyn = { ar: 'ملعب قلعة المحطِّم الديناميكي', vx: 1, edge: 1, org: { x: 0, y: FH }, start: { x: 100, y: 108, th: -90 }, areas: 2, obs: genCastles(true), floor: castleFloor };
+
 /* ═════════ حالة المحاكاة ═════════ */
 let X = 30, Y = 70, TH = 0, TH0 = 0, M = null, FACTOR = 2, alive = false, tickT = 0, lastT = 0;
 const Q = { scene: 'blank', userObs: [], userPaint: [], start: null, pen: false, tool: 'move', color: 'red' };
-let ST = null, RUNID = 0, VARS = {};
+let EVER = null, ST = null, RUNID = 0, VARS = {}, LOCALS = [], BG = { on: false, vl: 0, vr: 0 }, REFRESHES = 0;
+const isVX = () => !!(LAB.P && LAB.P.vex), org = () => SCENES[Q.scene].org || { x: 0, y: 0 };
 const STOP = { stop: 1 }, BRK = { brk: 1 };
 let ws = null, W0 = null, cv = null, cx = null, floorC = null, floorX = null, trailC = null, trailX = null, snap = { counts: {}, total: 0, starts: 0 };
-const ST0 = () => ({ running: false, finished: false, t: 0, log: [], trail: [], curRun: null, texts: [], leds: [], tones: [], hits: 0, goal: false, lineN: 0, lineOn: 0, read: {}, vars: {}, led: 'off', lcd: [], lastBlock: 0, red: [], dist: 0, lastBlockedT: -9 });
+const ST0 = () => ({ running: false, finished: false, t: 0, log: [], trail: [], curRun: null, texts: [], leds: [], tones: [], hits: 0, goal: false, lineN: 0, lineOn: 0, read: {}, vars: {}, led: 'off', lcd: [], lastBlock: 0, red: [], dist: 0, lastBlockedT: -9, vp: { down: false, color: '#111111', cname: 'black', width: 1.6 }, drvSpeed: 50, trnSpeed: 50, speedLog: [], knocked: 0, redSeen: 0, procCalls: {}, bump: { t: -9, L: false, R: false }, calls: [] });
 ST = ST0();
 let RUNS = 0, EDITS = 0;
-const bodies = () => (SCENES[Q.scene].obs || []).concat(Q.userObs);
+const allBodies = () => (SCENES[Q.scene].obs || []).concat(Q.userObs), bodies = () => allBodies().filter(it => !it.down);
 const startPose = () => Q.start || SCENES[Q.scene].start;
 
 function drawFloor() {
@@ -51,7 +63,7 @@ function drawFloor() {
   const c = floorX; c.setTransform(1, 0, 0, 1, 0, 0); c.fillStyle = '#fff'; c.fillRect(0, 0, floorC.width, floorC.height); c.setTransform(PX, 0, 0, PX, 0, 0);
   SCENES[Q.scene].floor(c); Q.userPaint.forEach(p => { c.fillStyle = p.c; c.fillRect(p.x, p.y, p.w, p.h); });
 }
-function redrawTrail() { clearTrail(); if (!trailX) return; trailX.setTransform(PX, 0, 0, PX, 0, 0); trailX.strokeStyle = '#111'; trailX.lineWidth = 1.3; trailX.lineCap = 'round'; ST.trail.forEach(r => { trailX.beginPath(); r.forEach((p, i) => i ? trailX.lineTo(p.x, p.y) : trailX.moveTo(p.x, p.y)); trailX.stroke(); }); }
+function redrawTrail() { clearTrail(); if (!trailX) return; trailX.setTransform(PX, 0, 0, PX, 0, 0); trailX.lineCap = 'round'; ST.trail.forEach(r => { trailX.strokeStyle = r.color || '#111'; trailX.lineWidth = r.width || 1.3; trailX.beginPath(); r.forEach((p, i) => i ? trailX.lineTo(p.x, p.y) : trailX.moveTo(p.x, p.y)); trailX.stroke(); }); }
 function clearTrail() { if (trailX) { trailX.setTransform(1, 0, 0, 1, 0, 0); trailX.clearRect(0, 0, trailC.width, trailC.height); } }
 
 /* ═════════ الهندسة: التصادم والأشعة ═════════ */
@@ -62,6 +74,7 @@ function segDist(px, py, a, b) { const dx = b[0] - a[0], dy = b[1] - a[1], l = d
 function hitsRobot(px, py) {
   if (px - RR < 0 || py - RR < 0 || px + RR > FW || py + RR > FH) return true;
   for (const it of bodies()) {
+    if (it.knock) continue;
     if (it.k === 'circle') { if (Math.hypot(px - (it.x + it.w / 2), py - (it.y + it.w / 2)) < it.w / 2 + RR) return true; continue; }
     const P = polyOf(it); if (inPoly(px, py, P)) return true;
     for (let i = 0; i < P.length; i++) if (segDist(px, py, P[i], P[(i + 1) % P.length]) < RR) return true;
@@ -86,21 +99,28 @@ function readSensors() {
   if (!touch) for (const it of bodies()) if (inItem(px, py, it)) { touch = true; break; }
   const sx = X + dx * 7, sy = Y + dy * 7; let rgb = [255, 255, 255];
   if (floorX && sx >= 0 && sy >= 0 && sx < FW && sy < FH) { const d = floorX.getImageData(Math.floor(sx * PX), Math.floor(sy * PX), 1, 1).data; rgb = [d[0], d[1], d[2]]; }
-  return { dist: Math.min(255, Math.round(r.d)), who: r.who, touch, color: classify(...rgb), light: Math.round((rgb[0] * .299 + rgb[1] * .587 + rgb[2] * .114) / 255 * 100), gyro: Math.round(deg(TH - TH0)) };
+  const probe = a => { const ag = TH + rad(a), qx = X + Math.cos(ag) * (RR + .8), qy = Y + Math.sin(ag) * (RR + .8); if (qx < 0 || qy < 0 || qx > FW || qy > FH) return true; for (const it of bodies()) if (!it.knock && inItem(qx, qy, it)) return true; return false; };
+  let bL = false, bR = false; if (ST.t - ST.bump.t < .4) { bL = ST.bump.L; bR = ST.bump.R; } else { bL = [-50, -38, -26, -14, -3].some(probe); bR = [3, 14, 26, 38, 50].some(probe); }
+  const fo = r.who && r.who !== 'border' && r.d <= 25 ? r.who : null;
+  return { bumpL: bL, bumpR: bR, found: !!(r.who && (r.who !== 'border' || SCENES[Q.scene].edge)), frontObj: !!fo, frontColor: fo ? hexClass(fo.c) : 'none', dist: Math.min(255, Math.round(r.d)), who: r.who, touch, color: classify(...rgb), light: Math.round((rgb[0] * .299 + rgb[1] * .587 + rgb[2] * .114) / 255 * 100), gyro: Math.round(deg(TH - TH0)) };
 }
+const hexClass = h => { const m = /^#?([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(h || ''); return m ? classify(parseInt(m[1], 16), parseInt(m[2], 16), parseInt(m[3], 16)) : 'none'; };
 const colorOnFloor = (x, y) => { if (!floorX || x < 0 || y < 0 || x >= FW || y >= FH) return 'white'; const d = floorX.getImageData(Math.floor(x * PX), Math.floor(y * PX), 1, 1).data; return classify(d[0], d[1], d[2]); };
 
 /* ═════════ خطوة المحاكاة ═════════ */
 function pushTrail() {
-  if (!Q.pen) { ST.curRun = null; return; }
+  const vpen = ST.vp.down, col = vpen ? ST.vp.color : '#111', wd = vpen ? ST.vp.width : 1.3;
+  if (!Q.pen && !vpen) { ST.curRun = null; return; }
+  if (ST.curRun && (ST.curRun.color !== col || ST.curRun.width !== wd)) ST.curRun = null;
   const last = ST.curRun && ST.curRun[ST.curRun.length - 1];
-  if (!ST.curRun) { ST.curRun = [{ x: X, y: Y }]; ST.trail.push(ST.curRun); return; }
+  if (!ST.curRun) { ST.curRun = [{ x: X, y: Y }]; ST.curRun.color = col; ST.curRun.width = wd; ST.curRun.cname = vpen ? ST.vp.cname : 'black'; ST.trail.push(ST.curRun); return; }
   const d = Math.hypot(X - last.x, Y - last.y); if (d < .35) return;
-  ST.curRun.push({ x: X, y: Y }); trailX.setTransform(PX, 0, 0, PX, 0, 0); trailX.strokeStyle = '#111'; trailX.lineWidth = 1.3; trailX.lineCap = 'round'; trailX.beginPath(); trailX.moveTo(last.x, last.y); trailX.lineTo(X, Y); trailX.stroke();
+  ST.curRun.push({ x: X, y: Y }); trailX.setTransform(PX, 0, 0, PX, 0, 0); trailX.strokeStyle = col; trailX.lineWidth = wd; trailX.lineCap = 'round'; trailX.beginPath(); trailX.moveTo(last.x, last.y); trailX.lineTo(X, Y); trailX.stroke();
 }
 function stepSim(dt) {
   const m = M; let woke = false, vl = 0, vr = 0;
-  if (m) { vl = m.vl || 0; vr = m.vr || 0; }
+  const mv = (m && (m.vl !== undefined || m.vr !== undefined)) ? m : (BG.on ? BG : null);
+  if (mv) { vl = mv.vl || 0; vr = mv.vr || 0; }
   const c = (vl + vr) / 2, w = (vl - vr) / TRACK; let f = 1;
   if (m) {
     if (m.type === 'dist') { const p = Math.abs(c) * dt; if (p < 1e-9 || m.done + p >= m.target - 1e-9) { f = p > 1e-9 ? (m.target - m.done) / p : 0; m.fin = true; } }
@@ -109,23 +129,32 @@ function stepSim(dt) {
     else if (m.type === 'sync') m.fin = true;
   }
   const d = dt * f;
-  if (m && d > 0 && (c || w)) {
+  if (mv && d > 0 && (c || w)) {
     const thm = TH - w * d / 2, nx = X + c * Math.cos(thm) * d, ny = Y + c * Math.sin(thm) * d;
     if (c && hitsRobot(nx, ny)) { let lo = 0, hi = 1; for (let i = 0; i < 7; i++) { const mid = (lo + hi) / 2; if (hitsRobot(X + (nx - X) * mid, Y + (ny - Y) * mid)) hi = mid; else lo = mid; } if (!ST.blockedNow) ST.hits++; ST.blockedNow = true; ST.lastBlockedT = ST.t; X += (nx - X) * lo; Y += (ny - Y) * lo; }
     else { X = nx; Y = ny; ST.blockedNow = false; }
-    TH += w * d; m.dsum += c * d; m.dth += w * d;
-    if (m.type === 'dist') m.done += Math.abs(c) * d; else if (m.type === 'turn') m.done += Math.abs(w) * d; else m.done += d;
+    TH += w * d;
+    if (m && m === mv) { m.dsum += c * d; m.dth += w * d; if (m.type === 'dist') m.done += Math.abs(c) * d; else if (m.type === 'turn') m.done += Math.abs(w) * d; else m.done += d; }
+    else if (m && m.type === 'time') m.done += d;
     ST.dist += Math.abs(c) * d;
   } else if (m && d > 0) { m.done += m.type === 'time' ? d : 0; }
   ST.t += d;
   if (ST.running) {
     pushTrail();
     const cs = colorOnFloor(X, Y); ST.lineN++; if (cs === 'black') ST.lineOn++;
+    if (ST.knockable) checkKnock();
     const g = SCENES[Q.scene].goal; if (g && X >= g.x && X <= g.x + g.w && Y >= g.y && Y <= g.y + g.h) ST.goal = true;
   }
   if (m && m.type === 'cond' && m.fn()) m.fin = true;
   if (m && m.fin) { M = null; m.res(m); woke = true; }
   return woke;
+}
+function checkKnock() {
+  for (const it of allBodies()) {
+    if (!it.knock || it.down) continue; const P = polyOf(it); let hit = inPoly(X, Y, P);
+    if (!hit) for (let i = 0; i < P.length; i++) if (segDist(X, Y, P[i], P[(i + 1) % P.length]) < RR + .9) { hit = true; break; }
+    if (hit) { it.down = true; ST.knocked++; ST.hits++; const cxx = P.reduce((q, p) => q + p[0], 0) / P.length, cyy = P.reduce((q, p) => q + p[1], 0) / P.length; let rel = Math.atan2(cyy - Y, cxx - X) - TH; rel = Math.atan2(Math.sin(rel), Math.cos(rel)); ST.bump = { t: ST.t, L: rel < .12, R: rel > -.12 }; ST.lastBlockedT = ST.t; }
+  }
 }
 function motion(spec) { return new Promise((res, rej) => { M = Object.assign({ done: 0, dsum: 0, dth: 0, res, rej }, spec); }); }
 function tick() {
@@ -149,7 +178,7 @@ function drawItem(c, it, preview) {
 function render() {
   if (!cx) return; const c = cx; c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, cv.width, cv.height);
   c.drawImage(floorC, 0, 0); c.drawImage(trailC, 0, 0); c.setTransform(PX, 0, 0, PX, 0, 0);
-  bodies().forEach(it => drawItem(c, it)); if (render.pv) drawItem(c, render.pv, true);
+  allBodies().forEach(it => { if (it.down) { c.save(); c.globalAlpha = .28; drawItem(c, it); c.restore(); } else drawItem(c, it); }); if (render.pv) drawItem(c, render.pv, true);
   // الروبوت
   const sn = readSensors();
   c.save(); c.translate(X, Y); c.rotate(TH);
@@ -166,6 +195,9 @@ function render() {
 function readouts() {
   if (!W0) return; const s = readSensors(), B = W0.body, set = (id, v) => { const e = $('#' + id, B); if (e && e.textContent !== v) e.textContent = v; };
   set('rbSd', AR(s.dist) + ' سم'); set('rbSt', s.touch ? 'مضغوط' : 'حر'); set('rbSc', s.color === 'none' ? '—' : COLS[s.color][0]); set('rbSl', AR(s.light) + '٪'); set('rbSg', AR(s.gyro) + '°');
+  if (isVX()) { const o = org(), vxp = Math.round((X - o.x) * 10), vyp = Math.round((o.y - Y) * 10), hd = (((Math.round(deg(TH)) + 90) % 360) + 360) % 360, bm = s.bumpL || s.bumpR;
+    set('rbV1', AR(hd) + '°'); set('rbV2', AR(Math.round(deg(TH - TH0))) + '°'); set('rbV3', (s.frontObj ? 'نعم' : 'لا') + ' · ' + (s.frontColor === 'none' ? '—' : COLS[s.frontColor][0])); set('rbV4', s.color === 'none' ? 'لا شيء' : COLS[s.color][0]);
+    set('rbV5', AR(vxp) + '، ' + AR(vyp)); set('rbV6', AR(Math.round(((deg(Math.atan2(vyp, vxp)) % 360) + 360) % 360)) + '°'); set('rbV7', (s.bumpL ? 'يسار ' : '') + (s.bumpR ? 'يمين' : '') || 'حر'); if (!bm) set('rbV7', 'حر'); set('rbV8', AR(Math.min(2000, s.dist * 10)) + ' مم'); }
   const ld = $('#rbLed', B); ld.style.background = { green: '#2ecc40', red: '#ff3b30', orange: '#ff9500', off: '#555' }[ST.led];
   const lcd = $('#rbLcd', B), tx = ST.lcd.slice(-5).join('\n'); if (lcd.dataset.t !== tx) { lcd.dataset.t = tx; lcd.textContent = tx; }
 }
@@ -173,7 +205,7 @@ function readouts() {
 /* ═════════ إعادة الضبط ═════════ */
 function resetSim(keepRun) {
   if (M) { const m = M; M = null; try { m.rej(STOP); } catch (e) {} }
-  const p = startPose(); X = p.x; Y = p.y; TH = rad(p.th); TH0 = TH; ST = Object.assign(ST0(), { running: false }); VARS = {};
+  const p = startPose(); X = p.x; Y = p.y; TH = rad(p.th); TH0 = TH; ST = Object.assign(ST0(), { running: false }); VARS = {}; LOCALS = []; BG = { on: false, vl: 0, vr: 0 }; allBodies().forEach(it => { if (it.knock) it.down = false; }); ST.knockable = allBodies().some(it => it.knock);
   drawFloor(); clearTrail(); render(); readouts(); LAB.check();
 }
 
@@ -205,18 +237,55 @@ function defineBlocks() {
     { type: 'robot_light', message0: 'شدة الضوء (٪)', output: 'Number', style: sen },
     { type: 'robot_gyro', message0: 'زاوية الجيروسكوب (درجة)', output: 'Number', style: sen },
     stack('robot_gyroreset', 'صفّر زاوية الجيروسكوب', [], sen),
+    stack('vx_drive', 'تحرّك %1 عدد %2 مم', [{ type: 'field_dropdown', name: 'DIR', options: [['إلى الأمام', 'F'], ['إلى الخلف', 'B']] }, val('DIST')], act),
+    stack('vx_drivecont', 'تحرّك %1 باستمرار', [{ type: 'field_dropdown', name: 'DIR', options: [['إلى الأمام', 'F'], ['إلى الخلف', 'B']] }], act),
+    stack('vx_turn', 'انعطف %1 لمدة %2 درجة', [{ type: 'field_dropdown', name: 'DIR', options: [['يمينًا', 'R'], ['يسارًا', 'L']] }, val('DEG')], act),
+    stack('vx_turncont', 'انعطف %1 باستمرار', [{ type: 'field_dropdown', name: 'DIR', options: [['يمينًا', 'R'], ['يسارًا', 'L']] }], act),
+    stack('vx_turnto', 'اضبط زاوية المواجهة إلى %1 درجة', [val('DEG')], act),
+    stack('vx_stop', 'أوقف الروبوت عن الحركة', [], act),
+    stack('vx_setdrv', 'اضبط سرعة القيادة إلى %1 ٪', [val('V')], act),
+    stack('vx_settrn', 'اضبط سرعة الانعطاف إلى %1 ٪', [val('V')], act),
+    stack('vx_pen', 'اجعل القلم %1', [{ type: 'field_dropdown', name: 'P', options: [['للأسفل (يرسم)', 'down'], ['للأعلى (لا يرسم)', 'up']] }], 'pen_blocks'),
+    stack('vx_pencolor', 'اضبط لون القلم إلى %1', [{ type: 'field_dropdown', name: 'C', options: [['أسود', 'black'], ['أحمر', 'red'], ['أخضر', 'green'], ['أزرق', 'blue'], ['أصفر', 'yellow'], ['بني', 'brown']] }], 'pen_blocks'),
+    stack('vx_penwidth', 'اضبط عرض القلم إلى %1', [{ type: 'field_dropdown', name: 'W', options: [['نحيف للغاية', 'xthin'], ['نحيف', 'thin'], ['متوسط', 'med'], ['عريض', 'wide']] }], 'pen_blocks'),
+    stack('vx_print', 'اطبع %1 في سطر جديد', [val('TXT')], 'display_blocks'),
+    stack('vx_clear', 'امسح لوحة العرض', [], 'display_blocks'),
+    { type: 'vx_x', message0: 'الموضع X (مم)', output: 'Number', style: sen },
+    { type: 'vx_y', message0: 'الموضع Y (مم)', output: 'Number', style: sen },
+    { type: 'vx_langle', message0: 'زاوية الموضع (درجة)', output: 'Number', style: sen },
+    { type: 'vx_heading', message0: 'زاوية المواجهة (درجة)', output: 'Number', style: sen },
+    { type: 'vx_rotation', message0: 'الدوران (درجة)', output: 'Number', style: sen },
+    { type: 'vx_dist', message0: 'المسافة بمستشعر المسافة (مم)', output: 'Number', style: sen },
+    { type: 'vx_found', message0: 'مستشعر المسافة اكتشف كائنًا؟', output: 'Boolean', style: sen },
+    { type: 'vx_bump', message0: 'مستشعر الاصطدام %1 مضغوط؟', args0: [{ type: 'field_dropdown', name: 'S', options: [['الأيسر', 'L'], ['الأيمن', 'R']] }], output: 'Boolean', style: sen },
+    { type: 'vx_eyeobj', message0: 'العين الأمامية تكتشف كائنًا؟', output: 'Boolean', style: sen },
+    { type: 'vx_eyecol', message0: 'العين %1 تكتشف اللون %2؟', args0: [{ type: 'field_dropdown', name: 'E', options: [['السفلية', 'down'], ['الأمامية', 'front']] }, { type: 'field_dropdown', name: 'C', options: [['أحمر', 'red'], ['أخضر', 'green'], ['أزرق', 'blue'], ['أصفر', 'yellow'], ['أسود', 'black'], ['أبيض', 'white'], ['بني', 'brown']] }], output: 'Boolean', style: sen },
     { type: 'robot_colorpick', message0: '%1', args0: [{ type: 'field_dropdown', name: 'C', options: Object.entries(COLS).map(([k, v]) => ['● ' + v[0], k]) }], output: 'String', style: 'colour_blocks' },
   ]);
 }
 function makeTheme() {
-  const B = BL(), bs = { action_blocks: { colourPrimary: '#4c97ff' }, sensor_blocks: { colourPrimary: '#2eaecb' }, loop_blocks: { colourPrimary: '#ffab19' }, logic_blocks: { colourPrimary: '#59c059' }, math_blocks: { colourPrimary: '#7a6bd6' }, text_blocks: { colourPrimary: '#cf63cf' }, colour_blocks: { colourPrimary: '#e0653d' }, variable_blocks: { colourPrimary: '#f0742b' }, variable_dynamic_blocks: { colourPrimary: '#f0742b' }, hat_blocks: { colourPrimary: '#e6a100', hat: 'cap' } };
+  const B = BL(), bs = { action_blocks: { colourPrimary: '#4c97ff' }, sensor_blocks: { colourPrimary: '#2eaecb' }, loop_blocks: { colourPrimary: '#ffab19' }, logic_blocks: { colourPrimary: '#59c059' }, math_blocks: { colourPrimary: '#7a6bd6' }, text_blocks: { colourPrimary: '#cf63cf' }, colour_blocks: { colourPrimary: '#e0653d' }, variable_blocks: { colourPrimary: '#f0742b' }, variable_dynamic_blocks: { colourPrimary: '#f0742b' }, hat_blocks: { colourPrimary: '#e6a100', hat: 'cap' }, pen_blocks: { colourPrimary: '#0fa78a' }, display_blocks: { colourPrimary: '#cf63cf' }, procedure_blocks: { colourPrimary: '#e0306a', hat: 'cap' } };
   return B.Theme.defineTheme('robotlab', { base: B.Themes.Zelos, name: 'robotlab', blockStyles: bs, fontStyle: { family: 'Tajawal, sans-serif', weight: '700', size: 11 }, componentStyles: { workspaceBackgroundColour: '#f9f9f9', toolboxBackgroundColour: '#fff', flyoutBackgroundColour: '#f3f6fa', scrollbarColour: '#cecdce', insertionMarkerColour: '#000', insertionMarkerOpacity: .2 } });
 }
 const nv = (n, v) => `<value name="${n}"><shadow type="math_number"><field name="NUM">${v}</field></shadow></value>`;
 const tv = (n, v) => `<value name="${n}"><shadow type="text"><field name="TEXT">${v}</field></shadow></value>`;
 const bk = (t, inner = '') => `<block type="${t}">${inner}</block>`;
 const cat = (name, color, body, extra = '') => `<category name="${name}" colour="${color}" ${extra}>${body}</category>`;
+function toolboxVX() {
+  const T = [], sp = (k, v) => cat(k, v[0], v[1]);
+  T.push(cat('الحركة', '#4c97ff', [bk('vx_drive', nv('DIST', 200)), bk('vx_drivecont'), bk('vx_turn', nv('DEG', 90)), bk('vx_turncont'), bk('vx_turnto', nv('DEG', 90)), bk('vx_stop'), bk('vx_setdrv', nv('V', 50)), bk('vx_settrn', nv('V', 50))].join('')));
+  T.push(cat('القلم', '#0fa78a', [bk('vx_pen'), bk('vx_pencolor'), bk('vx_penwidth')].join('')));
+  T.push(cat('العرض', '#cf63cf', [bk('vx_print', tv('TXT', 'مرحبًا')), bk('vx_clear'), bk('text'), '<block type="text_join"><mutation items="2"></mutation></block>'].join('')));
+  T.push(cat('المستشعرات', '#2eaecb', [bk('vx_x'), bk('vx_y'), bk('vx_langle'), bk('vx_heading'), bk('vx_rotation'), bk('vx_dist'), bk('vx_found'), bk('vx_bump'), bk('vx_eyeobj'), bk('vx_eyecol')].join('')));
+  T.push(cat('التحكم', '#ffab19', [bk('robot_start'), bk('robot_wait', nv('MS', 1000)), bk('robot_waituntil'), bk('controls_repeat_ext', nv('TIMES', 4)), bk('robot_forever'), '<block type="controls_whileUntil"><field name="MODE">UNTIL</field></block>', bk('controls_if'), '<block type="controls_if"><mutation else="1"></mutation></block>', bk('robot_break')].join('')));
+  T.push(cat('المنطق', '#59c059', [bk('logic_compare'), bk('logic_operation'), bk('logic_negate'), bk('logic_boolean')].join('')));
+  T.push(cat('العمليات', '#7a6bd6', [bk('math_number'), bk('math_arithmetic', nv('A', 1) + nv('B', 1)), bk('math_modulo', nv('DIVIDEND', 5) + nv('DIVISOR', 2)), bk('math_number_property', '<value name="NUMBER_TO_CHECK"><shadow type="math_number"><field name="NUM">0</field></shadow></value>'), bk('math_change', nv('DELTA', 1))].join('')));
+  T.push(cat('المتغيرات', '#f0742b', '', 'custom="VARIABLE"'));
+  T.push(cat('عناصر البرمجة', '#e0306a', '', 'custom="PROCEDURE"'));
+  return `<xml xmlns="https://developers.google.com/blockly/xml">${T.join('')}</xml>`;
+}
 function toolbox() {
+  if (isVX()) return toolboxVX();
   const T = [];
   T.push(cat('الحدث', '#4c97ff', [bk('robot_drive', nv('DIST', 20) + nv('SPEED', 30)), bk('robot_steer', nv('L', 50) + nv('R', 30) + nv('DIST', 30)), bk('robot_turn', nv('DEG', 90) + nv('SPEED', 30)), bk('robot_stop'), bk('robot_led'), bk('robot_tone', nv('HZ', 300) + nv('MS', 500)), bk('robot_say', tv('TXT', 'مرحبًا')), bk('robot_cls')].join('')));
   T.push(cat('المستشعرات', '#2eaecb', [bk('robot_touch'), bk('robot_distance'), bk('robot_color'), bk('robot_light'), bk('robot_gyro'), bk('robot_gyroreset')].join('')));
@@ -228,11 +297,16 @@ function toolbox() {
   T.push(cat('المتغيرات', '#f0742b', '', 'custom="VARIABLE"'));
   return `<xml xmlns="https://developers.google.com/blockly/xml">${T.join('')}</xml>`;
 }
-const defaultProgram = () => ({ blocks: { languageVersion: 0, blocks: [{ type: 'robot_start', x: 215, y: 24 }] } });
+const defaultProgram = () => (LAB.P && LAB.P.rbStart) ? JSON.parse(JSON.stringify(LAB.P.rbStart)) : ({ blocks: { languageVersion: 0, blocks: [{ type: 'robot_start', x: 215, y: 24 }] } });
 function refreshSnap() {
   if (!ws) return; const bs = ws.getAllBlocks(false).filter(b => !b.isShadow()), counts = {}; bs.forEach(b => counts[b.type] = (counts[b.type] || 0) + 1);
   const total = bs.filter(b => !['math_number', 'text', 'robot_colorpick', 'logic_boolean'].includes(b.type)).length;
-  snap = { counts, total, starts: counts.robot_start || 0, chains: ws.getTopBlocks(false).filter(b => b.type === 'robot_start').map(b => { const L = []; let x = b; while (x) { L.push(x.type); x = x.getNextBlock(); } return L; }) };
+  const lit = (x, n) => { const t = x.getInputTargetBlock(n); return t && t.type === 'math_number' ? num(t.getFieldValue('NUM')) : (t && t.type === 'variables_get' ? '$' + varName(t) : null); };
+  const descs = b0 => b0.getDescendants(false).map(x => { const o = { t: x.type, lit: {}, f: {} }; ['TIMES', 'DEG', 'DIST', 'V', 'IF0', 'A', 'B'].forEach(n => { if (x.getInput(n)) { const v = lit(x, n); if (v !== null) o.lit[n] = v; } }); ['DIR', 'P', 'C', 'W', 'OP', 'MODE', 'PROPERTY', 'S', 'E'].forEach(n => { const f = x.getField && x.getField(n); if (f) o.f[n] = x.getFieldValue(n); }); if (x.type === 'procedures_callnoreturn') { o.name = x.getFieldValue('NAME'); o.args = []; for (let i = 0; x.getInput('ARG' + i); i++) o.args.push(lit(x, 'ARG' + i)); } return o; });
+  const procs = ws.getTopBlocks(false).filter(b => b.type === 'procedures_defnoreturn').map(b => ({ name: b.getFieldValue('NAME'), params: (b.getVars ? b.getVars() : []).slice(), d: descs(b) }));
+  const calls = bs.filter(b => b.type === 'procedures_callnoreturn').map(b => b.getFieldValue('NAME'));
+  const mainD = ws.getTopBlocks(false).filter(b => b.type === 'robot_start').map(descs).reduce((q, a) => q.concat(a), []);
+  snap = { counts, total, procs, calls, mainD, starts: counts.robot_start || 0, chains: ws.getTopBlocks(false).filter(b => b.type === 'robot_start').map(b => { const L = []; let x = b; while (x) { L.push(x.type); x = x.getNextBlock(); } return L; }) };
 }
 function persistWs() { if (ws) { try { LAB.st('rbws', BL().serialization.workspaces.save(ws), 1); } catch (e) {} } }
 const persistMap = () => LAB.st('rbmap', { scene: Q.scene, userObs: Q.userObs, userPaint: Q.userPaint, start: Q.start, pen: Q.pen }, 1);
@@ -248,7 +322,15 @@ const ev = b => {
     case 'logic_operation': return b.getFieldValue('OP') === 'AND' ? !!v('A') && !!v('B') : !!v('A') || !!v('B');
     case 'logic_negate': return !v('BOOL');
     case 'math_arithmetic': { const a = nn('A'), c = nn('B'); return { ADD: a + c, MINUS: a - c, MULTIPLY: a * c, DIVIDE: c ? a / c : 0, POWER: Math.pow(a, c) }[b.getFieldValue('OP')]; }
-    case 'variables_get': { const k = varName(b); return VARS[k] === undefined ? 0 : VARS[k]; }
+    case 'variables_get': { const k = varName(b), L = LOCALS[LOCALS.length - 1]; if (L && k in L) return L[k]; return VARS[k] === undefined ? 0 : VARS[k]; }
+    case 'math_modulo': { const a = nn('DIVIDEND'), c = nn('DIVISOR'); return c ? ((a % c) + c) % c : 0; }
+    case 'math_number_property': { const a = nn('NUMBER_TO_CHECK'), p = b.getFieldValue('PROPERTY'); return { EVEN: a % 2 === 0, ODD: Math.abs(a % 2) === 1, WHOLE: a % 1 === 0, POSITIVE: a > 0, NEGATIVE: a < 0, PRIME: a > 1 && Array.from({ length: Math.floor(Math.sqrt(a)) - 1 }, (_, i) => i + 2).every(d => a % d), DIVISIBLE_BY: (() => { const d = nn('DIVISOR'); return d !== 0 && a % d === 0; })() }[p]; }
+    case 'vx_x': return vexPose().x; case 'vx_y': return vexPose().y; case 'vx_langle': return vexPose().la; case 'vx_heading': return vexPose().h; case 'vx_rotation': return vexPose().rot;
+    case 'vx_dist': ST.read.dist = (ST.read.dist || 0) + 1; return Math.min(2000, readSensors().dist * 10);
+    case 'vx_found': ST.read.found = (ST.read.found || 0) + 1; return readSensors().found;
+    case 'vx_bump': { ST.read.bump = (ST.read.bump || 0) + 1; const q = readSensors(); return b.getFieldValue('S') === 'L' ? q.bumpL : q.bumpR; }
+    case 'vx_eyeobj': ST.read.eye = (ST.read.eye || 0) + 1; return readSensors().frontObj;
+    case 'vx_eyecol': { ST.read.eye = (ST.read.eye || 0) + 1; const q = readSensors(), c = b.getFieldValue('C'), r = b.getFieldValue('E') === 'down' ? q.color === c : q.frontColor === c; if (r && c === 'red' && b.getFieldValue('E') === 'down') ST.redSeen++; return r; }
     case 'robot_colorpick': return b.getFieldValue('C');
     case 'robot_distance': ST.read.dist = (ST.read.dist || 0) + 1; return readSensors().dist;
     case 'robot_touch': ST.read.touch = (ST.read.touch || 0) + 1; return readSensors().touch;
@@ -258,8 +340,10 @@ const ev = b => {
   }
   return 0;
 };
+function vexPose() { const o = org(), x = Math.round((X - o.x) * 10), y = Math.round((o.y - Y) * 10); return { x, y, h: (((Math.round(deg(TH)) + 90) % 360) + 360) % 360, rot: Math.round(deg(TH - TH0)), la: Math.round(((deg(Math.atan2(y, x)) % 360) + 360) % 360) }; }
+const PENC = { black: '#111111', red: '#e0242a', green: '#1fa83c', blue: '#1e63d6', yellow: '#e6b800', brown: '#7b4a22' }, PENW = { xthin: 1.1, thin: 1.8, med: 2.6, wide: 4 };
 const fmt = x => typeof x === 'number' ? String(Math.round(x * 100) / 100) : typeof x === 'boolean' ? (x ? 'صح' : 'خطأ') : String(x);
-function entry(o) { o.t = Math.round(ST.t * 100) / 100; o.pen = Q.pen; ST.log.push(o); return o; }
+function entry(o) { o.t = Math.round(ST.t * 100) / 100; o.pen = Q.pen || ST.vp.down; o.pc = ST.vp.down ? ST.vp.cname : (Q.pen ? 'black' : null); ST.log.push(o); return o; }
 async function exec(b, my) {
   if (my !== RUNID) throw STOP;
   const v = n => ev(b.getInputTargetBlock(n)), nn = n => num(v(n));
@@ -275,11 +359,30 @@ async function exec(b, my) {
     case 'robot_wait': { const ms = clamp(nn('MS'), 0, 600000); entry({ k: 'wait', ms }); await motion({ type: 'time', target: ms / 1000 }); break; }
     case 'robot_waituntil': { await motion({ type: 'cond', fn: () => !!ev(b.getInputTargetBlock('COND')) }); break; }
     case 'robot_gyroreset': TH0 = TH; break;
-    case 'variables_set': VARS[varName(b)] = v('VALUE'); ST.vars = Object.assign({}, VARS); break;
-    case 'math_change': { const k = varName(b); VARS[k] = num(VARS[k]) + nn('DELTA'); ST.vars = Object.assign({}, VARS); break; }
+    case 'variables_set': { const k = varName(b), L = LOCALS[LOCALS.length - 1], val = v('VALUE'); if (L && k in L) L[k] = val; else VARS[k] = val; ST.vars = Object.assign({}, VARS); break; }
+    case 'math_change': { const k = varName(b), L = LOCALS[LOCALS.length - 1]; if (L && k in L) L[k] = num(L[k]) + nn('DELTA'); else VARS[k] = num(VARS[k]) + nn('DELTA'); ST.vars = Object.assign({}, VARS); break; }
     case 'controls_repeat_ext': { const n = Math.floor(nn('TIMES')); try { for (let i = 0; i < n; i++) { await chain(b.getInputTargetBlock('DO'), my); await sync(my); } } catch (e) { if (e !== BRK) throw e; } break; }
     case 'robot_forever': { try { for (;;) { await chain(b.getInputTargetBlock('DO'), my); await sync(my); } } catch (e) { if (e !== BRK) throw e; } break; }
     case 'robot_break': throw BRK;
+    case 'vx_drive': { const s = b.getFieldValue('DIR') === 'B' ? -1 : 1, d = Math.max(0, nn('DIST')) / 10, sp = ST.drvSpeed; BG.on = false; const e = entry({ k: 'vdrive', dir: s > 0 ? 'F' : 'B', mm: Math.round(d * 10), speed: sp }); if (sp > 0) { const r = await motion({ type: 'dist', vl: s * sp * KV, vr: s * sp * KV, target: d }); e.real = Math.round(Math.abs(r.dsum) * 10); } break; }
+    case 'vx_drivecont': { const s = b.getFieldValue('DIR') === 'B' ? -1 : 1, sp = ST.drvSpeed; BG = { on: true, vl: s * sp * KV, vr: s * sp * KV }; entry({ k: 'vcont', dir: s > 0 ? 'F' : 'B', speed: sp }); break; }
+    case 'vx_turn': { const s = b.getFieldValue('DIR') === 'R' ? 1 : -1, a = Math.max(0, nn('DEG')), sp = ST.trnSpeed; BG.on = false; const e = entry({ k: 'vturn', dir: s > 0 ? 'R' : 'L', angle: a, speed: sp }); if (sp > 0 && a > 0) { const q = await motion({ type: 'turn', vl: s * sp * KV, vr: -s * sp * KV, target: rad(a) }); e.dth = deg(q.dth); } break; }
+    case 'vx_turncont': { const s = b.getFieldValue('DIR') === 'R' ? 1 : -1, sp = ST.trnSpeed; BG = { on: true, vl: s * sp * KV, vr: -s * sp * KV }; entry({ k: 'vspin', dir: s > 0 ? 'R' : 'L', speed: sp }); break; }
+    case 'vx_turnto': { const tg = nn('DEG'), cur = vexPose().h; let dl = ((tg - cur) % 360 + 540) % 360 - 180, sp = ST.trnSpeed; BG.on = false; const e = entry({ k: 'vturnto', to: tg, from: cur }); if (sp > 0 && Math.abs(dl) > .01) { const s = dl > 0 ? 1 : -1; const q = await motion({ type: 'turn', vl: s * sp * KV, vr: -s * sp * KV, target: rad(Math.abs(dl)) }); e.dth = deg(q.dth); } break; }
+    case 'vx_stop': BG.on = false; entry({ k: 'vstop' }); break;
+    case 'vx_setdrv': ST.drvSpeed = clamp(nn('V'), 0, 100); ST.speedLog.push(['drv', ST.drvSpeed]); break;
+    case 'vx_settrn': ST.trnSpeed = clamp(nn('V'), 0, 100); ST.speedLog.push(['trn', ST.trnSpeed]); break;
+    case 'vx_pen': ST.vp.down = b.getFieldValue('P') === 'down'; entry({ k: 'vpen', down: ST.vp.down }); break;
+    case 'vx_pencolor': { const c = b.getFieldValue('C'); ST.vp.color = PENC[c]; ST.vp.cname = c; entry({ k: 'vpencolor', c }); break; }
+    case 'vx_penwidth': { const w = b.getFieldValue('W'); ST.vp.width = PENW[w]; ST.vp.wname = w; entry({ k: 'vpenwidth', w }); break; }
+    case 'vx_print': { const t = fmt(v('TXT')); ST.texts.push(t); ST.lcd.push(t); entry({ k: 'text', v: t }); break; }
+    case 'vx_clear': ST.lcd = []; entry({ k: 'cls' }); break;
+    case 'controls_whileUntil': { const until = b.getFieldValue('MODE') === 'UNTIL'; try { for (;;) { const c = !!ev(b.getInputTargetBlock('BOOL')); if (until ? c : !c) break; await chain(b.getInputTargetBlock('DO'), my); await sync(my); } } catch (e) { if (e !== BRK) throw e; } break; }
+    case 'procedures_callnoreturn': {
+      const nm = b.getFieldValue('NAME'), def = ws.getTopBlocks(false).find(x => x.type === 'procedures_defnoreturn' && x.getFieldValue('NAME') === nm); if (!def) break;
+      const names = def.getVars ? def.getVars() : [], loc = {}; names.forEach((n, i) => { loc[n] = ev(b.getInputTargetBlock('ARG' + i)); });
+      ST.procCalls[nm] = (ST.procCalls[nm] || 0) + 1; ST.calls.push({ name: nm, args: names.map(n => loc[n]), t: ST.t }); entry({ k: 'call', name: nm });
+      if (LOCALS.length > 40) break; LOCALS.push(loc); try { await chain(def.getInputTargetBlock('STACK'), my); } finally { LOCALS.pop(); } break; }
     case 'controls_if': { const n = (b.getInput('ELSE') ? 1 : 0), cnt = (() => { let i = 0; while (b.getInput('IF' + i)) i++; return i; })(); let did = false; for (let i = 0; i < cnt; i++) { if (ev(b.getInputTargetBlock('IF' + i))) { await chain(b.getInputTargetBlock('DO' + i), my); did = true; break; } } if (!did && n) await chain(b.getInputTargetBlock('ELSE'), my); break; }
   }
 }
@@ -293,10 +396,10 @@ async function runProgram() {
   if (!starts.length) { LAB.toast('ضع لبنة «عند بدء التشغيل» أولًا'); return; }
   resetSim(); const my = ++RUNID; ST.running = true; RUNS++; ST.runNo = RUNS; setBtns(); refreshSnap();
   try { await chain(starts[0].getNextBlock(), my); ST.completed = true; } catch (e) { if (e !== STOP && e !== BRK) console.error(e); }
-  if (my === RUNID) { ST.running = false; ST.finished = true; M = null; setBtns(); }
+  if (my === RUNID) { ST.running = false; ST.finished = true; M = null; BG.on = false; setBtns(); }
   LAB.check();
 }
-function stopRun(manual) { if (!ST.running && !M) return; RUNID++; const m = M; M = null; if (m) { try { m.rej(STOP); } catch (e) {} } ST.running = false; setBtns(); LAB.check(); }
+function stopRun(manual) { BG.on = false; if (!ST.running && !M) return; RUNID++; const m = M; M = null; if (m) { try { m.rej(STOP); } catch (e) {} } ST.running = false; setBtns(); LAB.check(); }
 function setBtns() { if (!W0) return; const r = ST.running; $('#rbRun', W0.body).disabled = r; $('#rbStop', W0.body).disabled = !r; $$('.rb-tools button', W0.body).forEach(b => b.disabled = r); }
 
 /* ═════════ تحليل الأثر والأشكال ═════════ */
@@ -325,7 +428,7 @@ function ensureProject() {
   const id = LAB.P ? LAB.P.id : 'x'; if (Q._pid === id) return; Q._pid = id;
   if (M) { const m = M; M = null; try { m.rej(STOP); } catch (e) {} } RUNID++;
   Object.assign(Q, { scene: (LAB.P && LAB.P.scene) || 'blank', userObs: [], userPaint: [], start: null, pen: false, tool: 'move', color: 'red' }); Q._pid = id;
-  ST = ST0(); RUNS = 0; EDITS = 0; snap = { counts: {}, total: 0, starts: 0, chains: [] }; FACTOR = 2;
+  EVER = null; ST = ST0(); RUNS = 0; EDITS = 0; REFRESHES = 0; BG = { on: false, vl: 0, vr: 0 }; LOCALS = []; snap = { counts: {}, total: 0, starts: 0, chains: [], procs: [], calls: [], mainD: [] }; FACTOR = 2;
   const sv = LAB.st('rbmap', null); if (sv) { Q.scene = SCENES[sv.scene] ? sv.scene : Q.scene; Q.userObs = sv.userObs || []; Q.userPaint = sv.userPaint || []; Q.start = sv.start || null; Q.pen = !!sv.pen; }
   const p = startPose(); X = p.x; Y = p.y; TH = TH0 = rad(p.th);
 }
@@ -341,7 +444,14 @@ function info() {
   const arcIn = s => s.moves.filter(e => e.k === 'steer').reduce((q, e) => q + Math.abs(e.dth || 0), 0);
   const penMoves = moves.filter(e => e.pen);
   const s = readSensors();
-  return { ready: !!ws, running: ST.running, finished: !!ST.finished, completed: !!ST.completed, runs: RUNS, runNo: ST.runNo || 0, time: Math.round(ST.t * 10) / 10,
+  const o = org(), P2 = p => ({ x: Math.round((p.x - o.x) * 10), y: Math.round((o.y - p.y) * 10) });
+  const runs = ST.trail.filter(r => r.length > 1).map(r => ({ c: r.cname || 'black', len: Math.round(r.reduce((q, pt, i) => i ? q + Math.hypot(pt.x - r[i - 1].x, pt.y - r[i - 1].y) : 0, 0) * 10), a: P2(r[0]), b: P2(r[r.length - 1]) }));
+  const lenBy = {}; runs.forEach(r => lenBy[r.c] = (lenBy[r.c] || 0) + r.len);
+  if (!EVER) EVER = LAB.st('rbever', { knocked: 0, redSeen: 0, calls: {} }); let chg = false;
+  if (ST.knocked > EVER.knocked) { EVER.knocked = ST.knocked; chg = true; } if (ST.redSeen > EVER.redSeen) { EVER.redSeen = ST.redSeen; chg = true; }
+  Object.entries(ST.procCalls).forEach(([k, n]) => { if (n > (EVER.calls[k] || 0)) { EVER.calls[k] = n; chg = true; } }); if (chg) LAB.st('rbever', EVER, 1);
+  const vx = { ever: EVER, pose: vexPose(), runs, lenBy, procs: snap.procs || [], callNames: snap.calls || [], mainD: snap.mainD || [], procCalls: ST.procCalls, calls: ST.calls, knocked: ST.knocked, knockTotal: allBodies().filter(i => i.knock).length / 3, redSeen: ST.redSeen, refreshes: REFRESHES, speedLog: ST.speedLog, drvSpeed: ST.drvSpeed, trnSpeed: ST.trnSpeed, penDown: ST.vp.down, vlog: log.filter(e => /^v/.test(e.k) || e.k === 'call' || e.k === 'text'), proc: n => (snap.procs || []).find(q => String(q.name).trim().toLowerCase() === String(n).toLowerCase()) };
+  return { vx, ready: !!ws, running: ST.running, finished: !!ST.finished, completed: !!ST.completed, runs: RUNS, runNo: ST.runNo || 0, time: Math.round(ST.t * 10) / 10,
     counts: snap.counts, total: snap.total, starts: snap.starts, chains: snap.chains || [], has: t => !!snap.counts[t], n: t => snap.counts[t] || 0,
     log, moves, texts: ST.texts, leds: ST.leds, tones: ST.tones, red: ST.red, read: ST.read, vars: ST.vars, led: ST.led, hits: ST.hits, goal: ST.goal, lineRatio: ST.lineN ? ST.lineOn / ST.lineN : 0,
     pen: Q.pen, penUsed: ST.trail.length > 0, drawn: Math.round(drawn), shapes, shape: best, turns, rights, segs, turnsIn, arcIn, maxPenSpeed: penMoves.length ? Math.max(...penMoves.map(e => e.speed)) : null,
@@ -349,9 +459,10 @@ function info() {
     pose: { x: Math.round(X * 10) / 10, y: Math.round(Y * 10) / 10, th: Math.round(deg(TH)) }, sensors: s, moving: !!M && (M.type === 'dist' || M.type === 'turn'), edits: EDITS,
     saved: LAB.fs.list().some(f => f.ext === 'robot') };
 }
-LAB.robot = { info, ws: () => ws, ST: () => ST, Q: () => Q, run: () => runProgram(), stop: () => stopRun(true), reset: () => resetSim(), setSpeed: n => { FACTOR = n; if (W0) { const s = $('#rbSpeed', W0.body); if (s) s.value = String(n); } }, readSensors, SCENES, shapeOf, scene: k => setScene(k), refreshSnap };
+LAB.robot = { info, refreshCastles: () => refreshCastles(), ws: () => ws, ST: () => ST, Q: () => Q, run: () => runProgram(), stop: () => stopRun(true), reset: () => resetSim(), setSpeed: n => { FACTOR = n; if (W0) { const s = $('#rbSpeed', W0.body); if (s) s.value = String(n); } }, readSensors, SCENES, shapeOf, scene: k => setScene(k), refreshSnap };
 
 /* ═════════ الساحة: الأدوات والتحرير ═════════ */
+function refreshCastles() { if (Q.scene !== 'castledyn') return; stopRun(); SCENES.castledyn.obs = genCastles(true); REFRESHES++; EDITS++; resetSim(); }
 function setScene(k) { if (!SCENES[k]) return; stopRun(); Q.scene = k; Q.userObs = []; Q.userPaint = []; Q.start = null; EDITS++; persistMap(); resetSim(); if (W0) $('#rbScene', W0.body).value = k; }
 function canvasPt(e) { const r = cv.getBoundingClientRect(); return { x: (e.clientX - r.left) / r.width * FW, y: (e.clientY - r.top) / r.height * FH }; }
 function bindCanvas() {
@@ -400,12 +511,13 @@ function openRobot(W, arg) {
   <div class="rb-main">
     <div class="rb-code"><div class="rb-ws" id="rbWs"></div></div>
     <div class="rb-sim">
-      <div class="rb-row"><label>الساحة <select id="rbScene">${Object.entries(SCENES).map(([k, v]) => `<option value="${k}">${v.ar}</option>`).join('')}</select></label><button id="rbPen" class="rb-toggle" title="تشغيل/إيقاف رسم مسار الروبوت">✏️ رسم المسار</button><button id="rbRotL" title="تدوير الروبوت لليسار">⟲</button><button id="rbRotR" title="تدوير الروبوت لليمين">⟳</button></div>
+      <div class="rb-row"><label>الساحة <select id="rbScene">${Object.entries(SCENES).filter(([k, v]) => !v.vx).map(([k, v]) => `<option value="${k}">${v.ar}</option>`).join('')}</select></label><button id="rbPen" class="rb-toggle" title="تشغيل/إيقاف رسم مسار الروبوت">✏️ رسم المسار</button><button id="rbRotL" title="تدوير الروبوت لليسار">⟲</button><button id="rbRotR" title="تدوير الروبوت لليمين">⟳</button><button id="rbRefresh" title="تحديث الملعب: تتغير مواضع القلاع" style="display:none">🔄 تحديث (Refresh)</button></div>
       <canvas id="rbCv" width="${FW * PX}" height="${FH * PX}"></canvas>
       <div class="rb-tools"><button data-t="move" class="on" title="تحريك العناصر أو الروبوت">✋ تحريك</button><button data-t="rect" title="إضافة عائق مربع">▭ مربع</button><button data-t="circle" title="إضافة عائق دائري">◯ دائرة</button><button data-t="tri" title="إضافة عائق مثلث">△ مثلث</button><button data-t="person" title="إضافة شخص">👤 شخص</button><button data-t="paint" title="تلوين منطقة">▨ تلوين</button><button data-t="erase" title="حذف عائق أو منطقة ملونة">🗑 حذف</button></div>
       <div class="rb-pal" id="rbPal">${PAINT.map(([k, h]) => `<button data-c="${k}" style="background:${h}" title="${(COLS[k] || ['رمادي'])[0]}" class="${k === 'red' ? 'on' : ''}"></button>`).join('')}</div>
-      <div class="rb-info"><div class="rb-lcd" id="rbLcd"></div><div class="rb-sens"><div>📏 <span>المسافة</span><b id="rbSd">٠</b></div><div>👆 <span>اللمس</span><b id="rbSt">—</b></div><div>🎨 <span>اللون</span><b id="rbSc">—</b></div><div>💡 <span>الضوء</span><b id="rbSl">—</b></div><div>🧭 <span>الجيروسكوب</span><b id="rbSg">٠</b></div><div>🚦 <span>ضوء الحالة</span><i id="rbLed"></i></div></div></div>
+      <div class="rb-info"><div class="rb-lcd" id="rbLcd"></div>${isVX() ? `<div class="rb-sens rb-vxs"><div><span>الاتجاه</span><b id="rbV1">٠°</b></div><div><span>الدوران</span><b id="rbV2">٠°</b></div><div><span>العين الأمامية</span><b id="rbV3">—</b></div><div><span>العين السفلية</span><b id="rbV4">—</b></div><div><span>الموضع (X، Y)</span><b id="rbV5">٠</b></div><div><span>زاوية الموضع</span><b id="rbV6">٠°</b></div><div><span>الاصطدام</span><b id="rbV7">حر</b></div><div><span>المسافة</span><b id="rbV8">—</b></div><div><span>ضوء الحالة</span><i id="rbLed"></i></div></div>` : ''}${isVX() ? '' : `<div class="rb-sens"><div>📏 <span>المسافة</span><b id="rbSd">٠</b></div><div>👆 <span>اللمس</span><b id="rbSt">—</b></div><div>🎨 <span>اللون</span><b id="rbSc">—</b></div><div>💡 <span>الضوء</span><b id="rbSl">—</b></div><div>🧭 <span>الجيروسكوب</span><b id="rbSg">٠</b></div><div>🚦 <span>ضوء الحالة</span><i id="rbLed"></i></div></div>`}</div>
     </div></div>`;
+  if (isVX()) { const vs = Object.keys(SCENES).filter(k => SCENES[k].vx), one = LAB.P.scene && vs.length && !/^castle/.test(LAB.P.scene); $$('.rb-tools,.rb-pal,#rbPen,#rbRotL,#rbRotR', W.body).forEach(e => e.style.display = 'none'); if (one) $('#rbScene', W.body).parentNode.style.display = 'none'; else { const sc = $('#rbScene', W.body); sc.innerHTML = vs.filter(k => /^castle/.test(k)).map(k => `<option value="${k}">${SCENES[k].ar}</option>`).join(''); } const rf = $('#rbRefresh', W.body); rf.style.display = one ? 'none' : ''; rf.onclick = () => refreshCastles(); }
   cv = $('#rbCv', W.body); cx = cv.getContext('2d'); drawFloor(); bindCanvas();
   $('#rbScene', W.body).value = Q.scene; $('#rbSpeed', W.body).value = String(FACTOR);
   $('#rbRun', W.body).onclick = () => runProgram(); $('#rbStop', W.body).onclick = () => stopRun(true); $('#rbReset', W.body).onclick = () => { stopRun(); resetSim(); };
@@ -452,6 +564,6 @@ LAB.registerApp('robot', { n: 'الروبوت', ar: 'محاكي الروبوت �
 .rb-pal{display:flex;gap:5px;align-items:center}.rb-pal button{width:24px;height:24px;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 1px #0005;padding:0}.rb-pal button.on{box-shadow:0 0 0 3px #f5a623}
 .rb-info{display:flex;gap:6px;flex:1;min-height:0}
 .rb-lcd{flex:1;background:#b7c9a0;border:3px solid #55604a;border-radius:6px;font:700 13px/1.4 Tajawal,monospace;color:#20301a;padding:5px 7px;white-space:pre-wrap;overflow:hidden;direction:rtl;min-height:70px}
-.rb-sens{width:140px;display:grid;grid-template-columns:1fr;gap:2px;font-size:11.5px;color:#2b4357}.rb-sens div{display:flex;align-items:center;gap:4px;background:#fff;border-radius:4px;padding:1px 6px}.rb-sens span{flex:1}.rb-sens b{font-weight:800;color:#1a5a73}.rb-sens i{width:14px;height:14px;border-radius:50%;background:#555;display:inline-block;border:2px solid #fff;box-shadow:0 0 0 1px #0005}
+.rb-sens{width:140px;display:grid;grid-template-columns:1fr;gap:2px;font-size:11.5px;color:#2b4357}.rb-sens div{display:flex;align-items:center;gap:4px;background:#fff;border-radius:4px;padding:1px 6px}.rb-sens span{flex:1}.rb-sens b{font-weight:800;color:#1a5a73}.rb-vxs{width:178px!important;gap:1px!important;font-size:11px!important}.rb-vxs div{padding:0 6px!important}.rb-sens i{width:14px;height:14px;border-radius:50%;background:#555;display:inline-block;border:2px solid #fff;box-shadow:0 0 0 1px #0005}
 ` });
 })();
